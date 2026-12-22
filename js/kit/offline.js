@@ -8,7 +8,8 @@
   var listeners = {};
   var on = function (ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); return function () { listeners[ev] = (listeners[ev] || []).filter(function (f) { return f !== fn; }); }; };
   var emit = function (ev, d) { (listeners[ev] || []).slice().forEach(function (f) { try { f(d); } catch (e) { console.error(e); } }); };
-  var ls = { get: function (k) { try { return JSON.parse(root.localStorage.getItem('tank-arena:' + k)); } catch (e) { return null; } }, set: function (k, v) { try { root.localStorage.setItem('tank-arena:' + k, JSON.stringify(v)); } catch (e) { /* */ } } };
+  var pre = function () { return ((root.GAME && root.GAME.slug) || 'game') + ':'; };
+  var ls = { get: function (k) { try { return JSON.parse(root.localStorage.getItem(pre() + k)); } catch (e) { return null; } }, set: function (k, v) { try { root.localStorage.setItem(pre() + k, JSON.stringify(v)); } catch (e) { /* */ } } };
   var langs = { supported: ['en'], def: 'en' }; var lang = 'en'; var messages = {};
   var flatten = function (o, p, out) { out = out || {}; Object.keys(o || {}).forEach(function (k) { var key = p ? p + '.' + k : k; if (typeof o[k] === 'string') out[key] = o[k]; else if (o[k] && typeof o[k] === 'object') flatten(o[k], key, out); }); return out; };
   var format = function (msg, vars) {

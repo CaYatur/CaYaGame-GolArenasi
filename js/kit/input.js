@@ -73,7 +73,7 @@
       const st = pads.some((p) => p.buttons[9] && p.buttons[9].pressed) ? 1 : 0; if (st && !this.padPrev) this.hooks.pause(); this.padPrev = st;
       const l1 = this.latch, l2 = this.latch2; this.latch = this.latch2 = 0;
       return this.devices(n).map((d) => {
-        if (d === 'kb1') { let b = l1; for (const q of this.buttons) if (q.keys.some((c) => this.keys.has(c) && !(q.keys2 || []).includes(c))) b |= q.bit; return nrm(K1('KeyD') - K1('KeyA'), K1('KeyS') - K1('KeyW'), b); }
+        if (d === 'kb1') { let b = l1 | this.mouse; for (const q of this.buttons) if (q.keys.some((c) => this.keys.has(c) && !(q.keys2 || []).includes(c))) b |= q.bit; return nrm(K1('KeyD') - K1('KeyA'), K1('KeyS') - K1('KeyW'), b); }
         if (d === 'kb2') { let b = l2; for (const q of this.buttons) if ((q.keys2 || []).some((c) => this.keys.has(c))) b |= q.bit; return nrm(K1('ArrowRight') - K1('ArrowLeft'), K1('ArrowDown') - K1('ArrowUp'), b); }
         return d === null ? { x: 0, z: 0, b: 0 } : this.readPad(pads[d]);
       });
