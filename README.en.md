@@ -15,11 +15,11 @@ Fast cage football under the floodlights. Glass surrounds the pitch, the ball bo
 
 ## How to play
 
-- **Keyboard and mouse:** Run with WASD or the arrow keys. Hold Space or left click and release to shoot. E or right click passes, Shift sprints, Q does a skill move, C changes the camera.
-- **Gamepad:** Left stick to run, A to shoot, B to pass, RT to sprint, LB for a skill move.
+- **Keyboard and mouse:** Run with WASD or the arrow keys. Hold Space or left click and release to shoot. E or right click passes, Shift sprints, Q does a skill move, F slides, C changes the camera.
+- **Gamepad:** Left stick to run, A to shoot, B to pass, X to slide, RT to sprint, LB for a skill move.
 - **Touch:** Drag on the left to run, use the buttons on the right to shoot, pass, sprint and do a skill move.
 
-When the other team has the ball, the shoot button is a slide tackle and the pass button calls for a pass.
+When you do not have the ball, the pass button calls for a pass. On touch screens the slide button replaces the skill button.
 
 - **Perfect shot:** Release in the green part of the power bar.
 - **Through ball:** Pass while sprinting.
@@ -30,7 +30,7 @@ When the other team has the ball, the shoot button is a slide tackle and the pas
 ## Who with
 
 - On your own with bots, at three difficulty levels.
-- Up to 4 players on one device, on the same team or against each other. Two can share the keyboard (player 2 uses the arrow keys with J, K, L, I), the others need gamepads.
+- Up to 4 players on one device, on the same team or against each other. Two can share the keyboard (player 2 uses the arrow keys with J, K, L, I, O), the others need gamepads.
 - Up to 8 players in online rooms. You can join a running match, and bots fill empty places.
 
 ## For developers

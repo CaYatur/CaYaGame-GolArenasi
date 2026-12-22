@@ -41,7 +41,7 @@
     hud.clock.classList.toggle('low', !f3 && !sim.ot && sim.time <= 10);
     hud.tag.textContent = sim.ot ? t('hud.golden') : f3 ? t('hud.target') : sim.cfg.cup ? t('cup.' + GOL.CUP[sim.cfg.cup.stage].id) : sim.cfg.mode === 'chaos' ? t('opt.mode.chaos') : '';
     for (const h of hud.ps) {
-      const p = sim.players.find((q) => q.pid === h.pid); if (!p) continue; h.st.style.width = Math.round(p.st * 100) + '%'; h.stB.classList.toggle('low', p.st < 0.25); h.pw.style.width = Math.round(p.ch * 100) + '%'; h.pwB.classList.toggle('on', p.ch > 0); h.pwB.classList.toggle('sweet', p.ch >= GOL.PERFECT[0] && p.ch <= GOL.PERFECT[1]);
+      const p = sim.players.find((q) => q.pid === h.pid); if (!p) continue; h.st.style.width = Math.round(p.st * 100) + '%'; h.stB.classList.toggle('low', p.st < 0.25); h.pw.style.width = Math.round(p.ch * 100) + '%'; document.getElementById('touch').classList.toggle('has-ball', sim.ball.own === p.id); h.pwB.classList.toggle('on', p.ch > 0); h.pwB.classList.toggle('sweet', p.ch >= GOL.PERFECT[0] && p.ch <= GOL.PERFECT[1]);
       const act = [['rocket', p.rocket], ['turbo', p.turbo], ['magnet', p.magnet], ['freeze', p.frz], ['goal', sim.bigGoal[p.team === 0 ? 1 : 0]]].filter((x) => x[1] > 0), key = act.map((x) => x[0] + Math.ceil(x[1])).join();
       if (key !== h.key) { h.key = key; clear(h.chips); act.forEach(([k, v]) => h.chips.append(el('span', { class: 'chip' }, [el('i', { class: 'dot', style: { background: GOL.POWER_CSS[k] } }), ' ' + t(k === 'freeze' ? 'power.frozen' : 'power.' + k) + ' ' + Math.ceil(v)]))); }
     }
@@ -158,9 +158,10 @@
     tiles: [{ id: 'cup', run: openCup }],
     looks: [null, ['matches', 3], ['goals', 10], ['wins', 5], ['assists', 10], ['cups', 1]].map((need, i) => Object.assign({ img: `assets/img/look-${i}.webp` }, need && { need })),
     buttons: [
-      { bit: 1, keys: ['Space', 'KeyJ'], keys2: ['KeyJ', 'Numpad1'], mouse: 0, pad: [0, 2], label: 'btn.shoot' }, { bit: 2, keys: ['KeyE', 'KeyK'], keys2: ['KeyK', 'Numpad2'], mouse: 2, pad: [1, 3], label: 'btn.pass' },
+      { bit: 1, keys: ['Space', 'KeyJ'], keys2: ['KeyJ', 'Numpad1'], mouse: 0, pad: [0], label: 'btn.shoot' }, { bit: 2, keys: ['KeyE', 'KeyK'], keys2: ['KeyK', 'Numpad2'], mouse: 2, pad: [1, 3], label: 'btn.pass' },
       { bit: 4, keys: ['ShiftLeft', 'ShiftRight', 'KeyL'], keys2: ['KeyL', 'Numpad3'], pad: [7, 5], label: 'btn.sprint' },
       { bit: 8, keys: ['KeyQ', 'KeyI'], keys2: ['KeyI', 'Numpad0'], pad: [4, 6], label: 'btn.feint' },
+      { bit: 16, keys: ['KeyF', 'KeyO'], keys2: ['KeyO', 'Numpad5'], pad: [2], label: 'btn.slide' },
     ],
     key(app, c) { if (c === 'KeyC') { toggleCam(app); return true; } if (c === 'Space' && app.view && app.view.replaying) { app.view.skipReplay(); return true; } return false; },
     sounds: {
@@ -182,7 +183,7 @@
       const r = el('input', { type: 'checkbox' }); r.checked = app.settings.replay !== false; r.addEventListener('change', () => { app.settings.replay = r.checked; app.saveSettings(); });
       box.append(el('label', { class: 'field' }, [el('span', { text: app.t('settings.camera') }), s]), el('label', { class: 'check' }, [r, el('span', { text: app.t('settings.replay') })]));
     },
-    help: (app) => [['goal', 3], ['skills', 6], ['keys', 6], ['touch', 3], ['pad', 2], ['two', 4], ['tips', 5], ['powers', 5], ['cup', 2]].map(([k, n]) => [app.t('help.' + k), Array.from({ length: n }, (_, i) => app.t(`help.${k}.${i + 1}`))]),
+    help: (app) => [['goal', 3], ['skills', 6], ['keys', 7], ['touch', 3], ['pad', 2], ['two', 4], ['tips', 5], ['powers', 5], ['cup', 2]].map(([k, n]) => [app.t('help.' + k), Array.from({ length: n }, (_, i) => app.t(`help.${k}.${i + 1}`))]),
     attract() { const s = new GOL.Sim({ mode: 'match', size: 3, mins: 5, diff: 'normal', seed: (Date.now() & 0xffffff) || 1 }, true); s.begin(); return s; },
   };
 })();

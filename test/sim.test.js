@@ -68,3 +68,9 @@ test('havadaki topa sırtı dönük vuruş rövaşatadır, boşluğa pas öne gi
 });
 
 test('golden sonra atan takımdaki insan sevincini seçer', () => { const { s, me } = solo(); s.goal(1); s.setInput('me', [0, 0, 0]); s.step(); s.setInput('me', [0, 0, 4]); s.step(); assert.equal(me.cel, 3); const b = new GOL.Sim(s.cfg, false); b.apply(JSON.parse(JSON.stringify(s.snapshot()))); assert.equal(b.players.find((p) => p.pid === 'me').cel, 3); });
+
+test('kayma ayrı düğmededir: şut düğmesi topsuzken kaydırmaz, kayma düğmesi top sendeyken çalışmaz', () => {
+  const { s, me } = solo(), foe = s.players.find((p) => p.team === 1 && !p.gk), slid = () => s.takeEvents().some((e) => e.e === 'slide'); s.setInput('me', [100, 0, 16]); s.step(); assert.ok(!slid());
+  Object.assign(foe, { x: 7, z: 0 }); s.ball.own = foe.id; s.setInput('me', [100, 0, 0]); s.step(); s.setInput('me', [100, 0, 1]); s.step(); assert.ok(!slid()); assert.ok(me.ch > 0);
+  s.setInput('me', [100, 0, 0]); s.step(); s.setInput('me', [100, 0, 16]); s.step(); assert.ok(slid()); assert.ok(me.sl > 0);
+});

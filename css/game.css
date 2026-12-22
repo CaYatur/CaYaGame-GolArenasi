@@ -77,7 +77,9 @@ html.touch { position: static; pointer-events: auto; }
 .gm-pw u { position: absolute; top: 0; bottom: 0; background: rgba(74, 222, 128, .5); }
 .gm-pw i { position: relative; }
 .gm-panel .gm-pw.sweet i { background: #4ade80; }
-.tbtn.t3 { right: 116px; bottom: max(108px, calc(env(safe-area-inset-bottom) + 108px)); }
-@media (max-height: 460px) { .tbtn.t3 { right: 104px; bottom: 92px; } }
+/* Çalım ve kayma aynı yerde: top sendeyken çalım, değilken kayma görünür */
+#touch.has-ball .tbtn.t4, #touch:not(.has-ball) .tbtn.t3 { opacity: 0; pointer-events: none; }
+.tbtn.t3, .tbtn.t4 { right: 116px; bottom: max(108px, calc(env(safe-area-inset-bottom) + 108px)); }
+@media (max-height: 460px) { .tbtn.t3, .tbtn.t4 { right: 104px; bottom: 92px; } }
 @media (max-width: 560px) { .gm-team span.gm-heat { display: block; } }
 @media (prefers-reduced-motion: reduce) { .gm-heat.full i { animation: none; } }

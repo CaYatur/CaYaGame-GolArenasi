@@ -1,7 +1,7 @@
 /*
  * Gol Arenası simülasyonu: kafes futbolu. DOM ve three.js bilmez; node testlerinde de çalışır.
  * Saha xz düzleminde, y yukarı. Takım 0 (kırmızı) +x kalesine, takım 1 (mavi) -x kalesine hücum eder.
- * Top ya serbesttir ya da bir oyuncunun ayağındadır (owner). Düğmeler: 1 şut/kayma, 2 pas/pas iste, 4 depar, 8 çalım.
+ * Top ya serbesttir ya da bir oyuncunun ayağındadır (owner). Düğmeler: 1 şut, 2 pas/pas iste, 4 depar, 8 çalım, 16 kayma.
  * Golden sonra aynı düğmeler atan takımın sevincini seçer.
  */
 (function (root) {
@@ -162,8 +162,9 @@
         const down = p.b & ~p.pb, up = ~p.b & p.pb, has = b.own === p.id; p.pb = p.b;
         if (p.stun > 0 || p.sl > 0) { p.ch = 0; continue; }
         if (down & 8 && has && p.fe <= 0 && p.fc <= 0 && p.st >= FEINT.st) { this.feint(p); continue; }
-        const foe = this.byId(b.own), dist = Math.hypot(b.x - p.x, b.z - p.z);
-        if (down & 1) { if (foe && foe.team !== p.team && !foe.gk && dist < 5) { if (p.cd <= 0) this.slide(p); continue; } p.ch = 0.01; }
+        if (down & 16 && !has && p.cd <= 0) { p.ch = p.buf = 0; this.slide(p); continue; }
+        const dist = Math.hypot(b.x - p.x, b.z - p.z);
+        if (down & 1) p.ch = 0.01; // topsuzken de kurulur: top gelince durdurmadan vurulur
         if (p.ch > 0 && p.b & 1) p.ch = Math.min(1, p.ch + dt / 0.75);
         if (up & 1 && p.ch > 0) { p.buf = 0.28; p.pow = p.ch; p.ch = 0; }
         if (p.buf > 0 && (has || (!b.own && dist < 1.4 && b.y < 2.6 && !(b.no === p.id && b.noT > 0)))) { this.shoot(p, p.pow || 0.3); p.buf = 0; continue; }
@@ -181,7 +182,7 @@
     }
     /** Golden sonra atan takımdaki insanlar düğmelerle sevincini seçer. */
     celebrate() {
-      for (const p of this.players) { const down = p.b & ~p.pb; p.pb = p.b; if (p.gk || p.bot || !this.lastGoal || p.team !== this.lastGoal.team) continue; for (let i = 0; i < 4; i++) if (down & (1 << i)) p.cel = i + 1; }
+      for (const p of this.players) { const down = p.b & ~p.pb; p.pb = p.b; if (p.gk || p.bot || !this.lastGoal || p.team !== this.lastGoal.team) continue; for (let i = 0; i < 5; i++) if (down & (1 << i)) p.cel = Math.min(4, i + 1); }
     }
     slide(p) { p.sl = 0.75; p.cd = 1.5; const s = 12.5; const l = Math.hypot(p.ix, p.iz); if (l > 0.2) p.f = Math.atan2(p.iz, p.ix); p.vx = Math.cos(p.f) * s; p.vz = Math.sin(p.f) * s; this.emit('slide', { p: p.pid, id: p.id }); }
     release(p, t) { const b = this.ball; b.own = 0; b.sn = this.tick; b.no = p.id; b.noT = t; if (b.last !== p.id) { b.prev = b.last; b.last = p.id; } b.y = Math.max(b.y, BR); }
@@ -358,7 +359,7 @@
       if (!mine && p === lead && !(own && own.gk)) {
         const t = own ? 0.12 : clamp(Math.hypot(b.x - p.x, b.z - p.z) / 9, 0, 0.7), d = this.go(p, m, b.x + b.vx * t + (own ? (gx - b.x) * 0.05 : 0), b.z + b.vz * t, 3);
         if (d > 3 && p.st > 0.2) m.b |= 4;
-        if (own && d < 2.3 && p.cd <= 0 && this.rng.next() < 0.1 * D.press) m.b |= 1;
+        if (own && d < 2.3 && p.cd <= 0 && this.rng.next() < 0.1 * D.press) m.b |= 16;
         // Tek vuruş: kale önünde gelen topa durmadan vur.
         if (!own && dg < 10 && d < 1.8 && (b.y > 0.9 || Math.hypot(b.vx, b.vz) > 7) && !(p.pb & 1)) { this.go(p, m, s * L, -Math.sign(p.z || 1) * 1.6); m.b |= 1; p.err = this.rng.range(-1, 1) * D.aim; }
         if (this.rng.next() < D.react * 0.25) m.x = m.z = 0; return;

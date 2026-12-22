@@ -15,11 +15,11 @@ Işıklar altında hızlı kafes futbolu. Saha camla çevrili, top duvarlardan s
 
 ## Nasıl oynanır
 
-- **Klavye ve fare:** WASD ya da oklarla koş. Boşluk ya da sol tıkı basılı tut, bırakınca şut çek. E ya da sağ tık pas, Shift depar, Q çalım, C kamera.
-- **Oyun kolu:** Sol çubukla koş, A şut, B pas, RT depar, LB çalım.
+- **Klavye ve fare:** WASD ya da oklarla koş. Boşluk ya da sol tıkı basılı tut, bırakınca şut çek. E ya da sağ tık pas, Shift depar, Q çalım, F kayma, C kamera.
+- **Oyun kolu:** Sol çubukla koş, A şut, B pas, X kayma, RT depar, LB çalım.
 - **Dokunmatik:** Solda sürükleyerek koş, sağdaki düğmelerle şut, pas, depar ve çalım.
 
-Top rakipteyken aynı şut düğmesi kayarak müdahale, pas düğmesi pas isteme olur.
+Top sende değilken pas düğmesi pas isteme olur. Dokunmatikte çalım düğmesinin yerine kayma düğmesi gelir.
 
 - **Tam vuruş:** Şutu güç çubuğunun yeşil bölümünde bırak.
 - **Boşluğa pas:** Depara basılıyken pas ver.
@@ -30,7 +30,7 @@ Top rakipteyken aynı şut düğmesi kayarak müdahale, pas düğmesi pas isteme
 ## Kimlerle
 
 - Botlarla tek başına, üç zorlukta.
-- Aynı cihazda 4 kişiye kadar, aynı takımda ya da karşı karşıya. Klavyeyi iki kişi paylaşabilir (ikinci oyuncu ok tuşları ile J, K, L, I), diğerleri oyun kolu kullanır.
+- Aynı cihazda 4 kişiye kadar, aynı takımda ya da karşı karşıya. Klavyeyi iki kişi paylaşabilir (ikinci oyuncu ok tuşları ile J, K, L, I, O), diğerleri oyun kolu kullanır.
 - Çevrimiçi odalarda 8 kişiye kadar. Maç sürerken de katılabilirsin, boş yerleri botlar doldurur.
 
 ## Geliştiriciler için
