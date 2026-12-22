@@ -109,7 +109,7 @@ c+=sc*disc*(smoothstep(.99955,.9998,s)*18.);gl_FragColor=vec4(c,1.);}`;
       if (this.views > 1) key += '/' + view; const R = this.rect(view);
       let l = this.labels.get(key);
       if (!l) { l = K.el('div', { class: 'nametag' }); this.labelRoot.appendChild(l); this.labels.set(key, l); }
-      _v.set(x, y, z).project(this.cams[view]);
+      this.cams[view].updateMatrixWorld(); _v.set(x, y, z).project(this.cams[view]);
       const vis = show && this.opts.names && _v.z < 1 && Math.abs(_v.x) < (this.views > 1 ? 0.96 : 1.1) && Math.abs(_v.y) < (this.views > 1 ? 0.96 : 1.1);
       if (l._v !== vis) { l.hidden = !vis; l._v = vis; }
       if (!vis) return;
