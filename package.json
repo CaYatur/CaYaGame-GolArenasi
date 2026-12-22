@@ -1,0 +1,13 @@
+{
+  "name": "cayagame-gol-arenasi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gol Arenası / Goal Arena: game.cayadev.com için 3D kafes futbolu",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

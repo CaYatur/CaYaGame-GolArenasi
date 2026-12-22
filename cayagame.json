@@ -1,0 +1,379 @@
+{
+  "$schema": "https://game.cayadev.com/schema/cayagame-1.json",
+  "format": 1,
+  "id": "gol-arenasi",
+  "version": "1.0.0",
+  "name": {
+    "tr": "Gol Arenası",
+    "en": "Goal Arena"
+  },
+  "summary": {
+    "tr": "Işıklar altında hızlı 3D kafes futbolu. 2'ye 2'den 4'e 4'e kadar botlarla, aynı cihazda ya da çevrimiçi oyna, kupayı kaldır.",
+    "en": "Fast 3D cage football under the floodlights. Play 2v2 to 4v4 with bots, on one device or online, and lift the cup."
+  },
+  "descriptionFiles": {
+    "tr": "ABOUT.tr.md",
+    "en": "ABOUT.en.md"
+  },
+  "genre": "Spor",
+  "tags": [
+    "futbol",
+    "spor",
+    "3d",
+    "çok oyunculu",
+    "arkadaşlarla",
+    "top"
+  ],
+  "languages": {
+    "default": "tr",
+    "supported": [
+      "tr",
+      "en"
+    ],
+    "files": "locales/{lang}.json"
+  },
+  "root": ".",
+  "entry": "index.html",
+  "multiplayer": {
+    "mode": "optional",
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "publicRooms": true,
+    "privateRooms": true,
+    "quickJoin": true,
+    "lobby": "hub",
+    "chat": true,
+    "spectators": false,
+    "lateJoin": true,
+    "modes": [
+      {
+        "id": "match",
+        "name": {
+          "tr": "Maç",
+          "en": "Match"
+        },
+        "maxPlayers": 8
+      },
+      {
+        "id": "chaos",
+        "name": {
+          "tr": "Çılgın",
+          "en": "Chaos"
+        },
+        "maxPlayers": 8
+      },
+      {
+        "id": "first3",
+        "name": {
+          "tr": "3 gol",
+          "en": "First to 3"
+        },
+        "maxPlayers": 8
+      }
+    ]
+  },
+  "identity": {
+    "nameField": true,
+    "avatarField": true,
+    "defaultAvatar": "assets/img/avatar.png"
+  },
+  "leaderboards": [
+    {
+      "id": "goals",
+      "name": {
+        "tr": "Toplam gol",
+        "en": "Total goals"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 10000000
+    },
+    {
+      "id": "wins",
+      "name": {
+        "tr": "Galibiyet",
+        "en": "Wins"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 1000000
+    },
+    {
+      "id": "cups",
+      "name": {
+        "tr": "Kupa",
+        "en": "Cups"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 1000000
+    },
+    {
+      "id": "streak",
+      "name": {
+        "tr": "En uzun seri",
+        "en": "Best streak"
+      },
+      "order": "desc",
+      "format": "integer",
+      "min": 0,
+      "max": 1000000
+    }
+  ],
+  "achievements": [
+    {
+      "id": "first-goal",
+      "name": {
+        "tr": "Siftah",
+        "en": "Off the mark"
+      },
+      "description": {
+        "tr": "İlk golünü at.",
+        "en": "Score your first goal."
+      },
+      "hidden": false
+    },
+    {
+      "id": "first-win",
+      "name": {
+        "tr": "İlk galibiyet",
+        "en": "First win"
+      },
+      "description": {
+        "tr": "Bir maç kazan.",
+        "en": "Win a match."
+      },
+      "hidden": false
+    },
+    {
+      "id": "hat-trick",
+      "name": {
+        "tr": "Maçın topu benim",
+        "en": "Match ball"
+      },
+      "description": {
+        "tr": "Bir maçta üç gol at.",
+        "en": "Score three goals in one match."
+      },
+      "hidden": false
+    },
+    {
+      "id": "playmaker",
+      "name": {
+        "tr": "Oyun kurucu",
+        "en": "Playmaker"
+      },
+      "description": {
+        "tr": "Bir maçta üç asist yap.",
+        "en": "Make three assists in one match."
+      },
+      "hidden": false
+    },
+    {
+      "id": "ball-winner",
+      "name": {
+        "tr": "Top avcısı",
+        "en": "Ball winner"
+      },
+      "description": {
+        "tr": "Bir maçta beş kez top kap.",
+        "en": "Win the ball five times in one match."
+      },
+      "hidden": false
+    },
+    {
+      "id": "screamer",
+      "name": {
+        "tr": "Füze",
+        "en": "Screamer"
+      },
+      "description": {
+        "tr": "Saatte 100 km ya da daha hızlı bir gol at.",
+        "en": "Score with a shot of 100 km/h or more."
+      },
+      "hidden": false
+    },
+    {
+      "id": "long-range",
+      "name": {
+        "tr": "Uzaktan sevgiler",
+        "en": "From distance"
+      },
+      "description": {
+        "tr": "En az 16 metreden gol at.",
+        "en": "Score from at least 16 metres."
+      },
+      "hidden": false
+    },
+    {
+      "id": "golden-goal",
+      "name": {
+        "tr": "Altın ayak",
+        "en": "Golden boot"
+      },
+      "description": {
+        "tr": "Uzatmada altın golü at.",
+        "en": "Score the golden goal in extra time."
+      },
+      "hidden": false
+    },
+    {
+      "id": "clean-sheet",
+      "name": {
+        "tr": "Kale kapalı",
+        "en": "Clean sheet"
+      },
+      "description": {
+        "tr": "Gol yemeden bir maç kazan.",
+        "en": "Win a match without conceding."
+      },
+      "hidden": false
+    },
+    {
+      "id": "comeback",
+      "name": {
+        "tr": "Bitti demeden bitmez",
+        "en": "Never over"
+      },
+      "description": {
+        "tr": "İki gol geriden gelip maçı kazan.",
+        "en": "Win a match after being two goals down."
+      },
+      "hidden": false
+    },
+    {
+      "id": "all-powers",
+      "name": {
+        "tr": "Çılgın koleksiyon",
+        "en": "Chaos collector"
+      },
+      "description": {
+        "tr": "Bir maçta beş gücün hepsini topla.",
+        "en": "Pick up all five powers in one match."
+      },
+      "hidden": false
+    },
+    {
+      "id": "hard-win",
+      "name": {
+        "tr": "Dişli rakip",
+        "en": "Tough opponent"
+      },
+      "description": {
+        "tr": "Zor seviyede bir maç kazan.",
+        "en": "Win a match on hard."
+      },
+      "hidden": false
+    },
+    {
+      "id": "cup",
+      "name": {
+        "tr": "Kupa kaldıran",
+        "en": "Cup winner"
+      },
+      "description": {
+        "tr": "Kupayı kazan.",
+        "en": "Win the cup."
+      },
+      "hidden": false
+    },
+    {
+      "id": "legend",
+      "name": {
+        "tr": "Efsaneler de yenilir",
+        "en": "Legends can lose"
+      },
+      "description": {
+        "tr": "Efsane maçını kazan.",
+        "en": "Win the legend match."
+      },
+      "hidden": true
+    },
+    {
+      "id": "online-win",
+      "name": {
+        "tr": "Halı saha kralı",
+        "en": "King of the cage"
+      },
+      "description": {
+        "tr": "Çevrimiçi bir maç kazan.",
+        "en": "Win an online match."
+      },
+      "hidden": false
+    },
+    {
+      "id": "goals-50",
+      "name": {
+        "tr": "Gol makinesi",
+        "en": "Goal machine"
+      },
+      "description": {
+        "tr": "Toplam 50 gol at.",
+        "en": "Score 50 goals in total."
+      },
+      "hidden": false
+    }
+  ],
+  "cloudSave": true,
+  "media": {
+    "icon": "assets/img/icon-512.png",
+    "cover": "assets/img/cover.webp",
+    "screenshots": [
+      "assets/img/shot-1.webp",
+      "assets/img/shot-2.webp",
+      "assets/img/shot-3.webp",
+      "assets/img/shot-4.webp"
+    ],
+    "accent": "#dc2626"
+  },
+  "display": {
+    "orientation": "landscape",
+    "background": "#0b0b0d"
+  },
+  "input": [
+    "keyboard",
+    "mouse",
+    "gamepad",
+    "touch"
+  ],
+  "permissions": [
+    "fullscreen",
+    "gamepad"
+  ],
+  "ageRating": "everyone",
+  "credits": [
+    {
+      "name": "Çağan Turgut (CaYaDev)",
+      "role": {
+        "tr": "Yapım",
+        "en": "Made by"
+      },
+      "url": "https://cayadev.com"
+    },
+    {
+      "name": "three.js (MIT)",
+      "role": {
+        "tr": "3D çizim kütüphanesi",
+        "en": "3D rendering library"
+      },
+      "url": "https://threejs.org"
+    },
+    {
+      "name": "Geist (Vercel, SIL OFL 1.1)",
+      "role": {
+        "tr": "Yazı tipi",
+        "en": "Typeface"
+      },
+      "url": "https://vercel.com/font"
+    }
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/CaYatur/CaYaGame-GolArenasi",
+  "releaseNotes": {
+    "tr": "İlk sürüm: üç maç türü, kupa, aynı cihazda 4, çevrimiçi 8 oyuncu.",
+    "en": "First release: three match types, a cup, 4 players on one device and 8 online."
+  }
+}

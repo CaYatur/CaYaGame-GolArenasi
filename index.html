@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<title>Gol Arenası</title>
+<link rel="icon" href="assets/img/icon-64.png">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/game.css">
+<!-- game.cayadev.com üzerinde SDK sitenin kendisinden gelir; yerelde vendor/ içindeki kopya kullanılır. -->
+<script src="/sdk/v1/cayagame.js"></script>
+<script>if (!window.CaYaGame) document.write('<script src="vendor/cayagame.js"><\/script>');</script>
+<script src="js/kit/offline.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="js/kit/core.js"></script>
+<script src="js/kit/net.js"></script>
+<script src="js/kit/input.js"></script>
+<script src="js/kit/audio.js"></script>
+<script src="js/kit/post.js"></script>
+<script src="js/kit/surf.js"></script>
+<script src="js/kit/stage.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/view.js"></script>
+<script src="js/game.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/kit/app.js" defer></script>
+</head>
+<body>
+<div id="app" class="app">
+  <canvas id="game" class="game-canvas" tabindex="-1" data-i18n-attr="aria-label:title"></canvas>
+  <div id="labels" class="labels" aria-hidden="true"></div>
+
+  <section id="boot" class="screen center"><div class="loader"><span></span><span></span><span></span></div></section>
+  <section id="nogl" class="screen center" hidden><div class="panel narrow"><h2 data-i18n="nogl.title"></h2><p data-i18n="nogl.text"></p></div></section>
+
+  <section id="menu" class="screen" hidden>
+    <div class="menu-wrap">
+      <header class="brand">
+        <img src="assets/img/icon-128.png" alt="" width="44" height="44" class="brand-mark">
+        <svg class="wordmark" viewBox="0 0 287.34 36.78" role="img" aria-label="CaYaDev"><g class="wm-red"><polygon points="47.33 0 34.18 8.71 8.62 8.71 8.62 29.55 34.07 29.55 47.33 36.7 0 36.7 0 0 47.33 0"/><polygon points="133.16 .05 115.25 21.85 112.95 36.78 107.85 36.78 104.27 21.85 83.58 .05 90.78 .05 109.93 16.85 125.95 .05 133.16 .05"/><path d="M84.34,18.89l-1.61-4.21L77.14,0h-19.22l-3.9,15.61-1.11,4.43-4.17,16.65h4.94l6.86-13.08,6.16,2.88h4.22l6.17-3.5,9.1,13.7h4.94l-6.79-17.81ZM68.81,20.5l-5.65-1.87,4.87-9.3,5.97,8.99-5.19,2.17Z"/><path d="M165.49,18.89l-1.61-4.21L158.29,0h-19.22l-3.9,15.61-1.11,4.43-4.17,16.65h4.94l6.86-13.08,6.16,2.88h4.22l6.17-3.5,9.1,13.7h4.94l-6.79-17.81ZM149.96,20.5l-5.65-1.87,4.87-9.3,5.97,8.99-5.19,2.17Z"/></g><g class="wm-ink"><path d="M246.93,0l21.5,22.56,13.19-21.51L287.34,0l-17.23,36.69h-3.35L241.21,0h5.72Z"/><path d="M184.93,32.42l15.99-15.72-22.52-12.42L177.15,0l33.84,15.45v2.51l-24.77,18.74-1.3-4.28Z"/><polygon points="174.93 0 166.64 0 178.65 36.78 184.39 36.7 174.93 0"/><polygon points="243.91 36.7 227.66 36.7 221.91 36.78 209.91 0 218.19 0 218.19 .01 239.17 0 237.85 3.22 219.83 6.36 222.09 15.13 237.15 15.13 237.38 19.11 223.73 21.48 226.04 30.41 241.59 33.12 243.91 36.7"/></g></svg>
+        <label class="lang-pick"><span class="sr-only" data-i18n="menu.language"></span><select id="lang"></select></label>
+      </header>
+      <div class="hero-text"><h1 data-i18n="title"></h1><p class="tagline" data-i18n="tagline"></p></div>
+      <nav class="menu-grid" id="tiles"></nav>
+      <div class="me-card">
+        <img id="me-avatar" alt="" width="52" height="52">
+        <div class="me-info">
+          <b id="me-name"></b><small id="me-stats"></small>
+          <div id="guest-name" class="guest-name" hidden>
+            <input id="name-input" maxlength="24" autocomplete="nickname" data-i18n-attr="placeholder:menu.namePlaceholder;aria-label:menu.name">
+            <button id="name-save" class="btn small" data-i18n="menu.saveName"></button>
+          </div>
+        </div>
+        <a href="#" id="sign-in" class="pill" hidden data-i18n="signIn"></a>
+      </div>
+      <div class="look-card"><h3 data-i18n="look.title"></h3><div class="looks" id="looks"></div><small class="hint" id="look-hint"></small></div>
+      <p class="hint center" data-i18n="menu.footer"></p>
+    </div>
+  </section>
+
+  <section id="setup" class="screen" hidden>
+    <div class="panel">
+      <header class="panel-head"><button class="icon-btn" data-back data-i18n-attr="aria-label:back"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="setup-title"></h2></header>
+      <div id="setup-body"></div>
+      <footer class="panel-foot"><button class="btn primary big" id="start-single" data-i18n="setup.start"></button></footer>
+    </div>
+  </section>
+
+  <section id="room" class="screen" hidden>
+    <div class="panel wide">
+      <header class="panel-head">
+        <button class="icon-btn" id="room-leave" data-i18n-attr="aria-label:room.leave"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h2><span data-i18n="room.title"></span> <code id="room-code"></code></h2>
+        <button class="btn small" id="room-invite" data-i18n="room.invite"></button>
+      </header>
+      <div class="setup-grid">
+        <div>
+          <h3 data-i18n="room.players"></h3><ul class="players" id="room-players"></ul>
+          <div id="team-pick" class="team-pick" hidden><h3 data-i18n="room.team"></h3><div class="seg" id="team-seg"></div></div>
+          <h3 data-i18n="look.title"></h3><div class="looks" id="room-looks"></div>
+        </div>
+        <div><h3 data-i18n="room.settings"></h3><p class="hint" id="room-host-hint"></p><div id="room-opts"></div></div>
+      </div>
+      <footer class="panel-foot">
+        <button class="btn" id="room-ready"></button>
+        <button class="btn primary big" id="room-start" data-i18n="room.start"></button>
+      </footer>
+    </div>
+  </section>
+
+  <section id="hud" class="hud" hidden>
+    <div class="hud-top" id="hud-top"></div>
+    <ul class="feed" id="hud-feed" aria-live="polite"></ul>
+    <div class="hud-bottom" id="hud-bottom"></div>
+    <div class="banner" id="hud-banner" hidden></div>
+    <div class="respawn" id="hud-note" hidden></div>
+    <button class="icon-btn pause-btn" id="pause-btn" data-i18n-attr="aria-label:pause.title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="3" y="2.5" width="3.4" height="11" rx="1.2"/><rect x="9.6" y="2.5" width="3.4" height="11" rx="1.2"/></svg></button>
+    <div class="touch" id="touch" hidden></div>
+  </section>
+
+  <section id="pause" class="overlay" hidden>
+    <div class="panel narrow">
+      <h2 data-i18n="pause.title"></h2><p class="hint" id="pause-hint"></p>
+      <div class="stack">
+        <button class="btn primary" id="pause-resume" data-i18n="pause.resume"></button>
+        <button class="btn" id="pause-restart" data-i18n="pause.restart"></button>
+        <button class="btn" id="pause-settings" data-i18n="menu.settings"></button>
+        <button class="btn" id="pause-help" data-i18n="menu.help"></button>
+        <button class="btn danger" id="pause-quit" data-i18n="pause.quit"></button>
+      </div>
+      <ul class="players" id="pause-players"></ul>
+    </div>
+  </section>
+
+  <section id="results" class="overlay" hidden>
+    <div class="panel">
+      <h2 id="res-title"></h2><p class="res-sub" id="res-sub"></p>
+      <table class="table" id="res-table"></table>
+      <ul class="unlocks" id="res-unlocks"></ul>
+      <div class="stack row">
+        <button class="btn primary" id="res-again"></button>
+        <button class="btn" id="res-lobby" data-i18n="results.lobby"></button>
+        <button class="btn" id="res-menu"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="extra" class="overlay" hidden>
+    <div class="panel wide"><header class="panel-head"><button class="icon-btn" data-close data-i18n-attr="aria-label:close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 id="extra-title"></h2></header><div id="extra-body"></div></div>
+  </section>
+
+  <section id="settings" class="overlay" hidden>
+    <div class="panel narrow">
+      <header class="panel-head"><button class="icon-btn" data-close data-i18n-attr="aria-label:close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 data-i18n="menu.settings"></h2></header>
+      <label class="field range"><span data-i18n="settings.volume"></span><input type="range" id="set-vol" min="0" max="100"></label>
+      <label class="field range"><span data-i18n="settings.shake"></span><input type="range" id="set-shake" min="0" max="100"></label>
+      <label class="check"><input type="checkbox" id="set-reduced"><span data-i18n="settings.reduced"></span></label>
+      <label class="check"><input type="checkbox" id="set-names"><span data-i18n="settings.names"></span></label>
+      <label class="field"><span data-i18n="settings.quality"></span><select id="set-quality">
+        <option value="high" data-i18n="settings.high"></option><option value="medium" data-i18n="settings.medium"></option><option value="low" data-i18n="settings.low"></option>
+      </select></label>
+      <div id="set-extra"></div>
+    </div>
+  </section>
+
+  <section id="help" class="overlay" hidden>
+    <div class="panel"><header class="panel-head"><button class="icon-btn" data-close data-i18n-attr="aria-label:close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 data-i18n="menu.help"></h2></header><div class="help" id="help-body"></div></div>
+  </section>
+
+  <section id="progress" class="overlay" hidden>
+    <div class="panel">
+      <header class="panel-head"><button class="icon-btn" data-close data-i18n-attr="aria-label:close"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 data-i18n="menu.progress"></h2></header>
+      <div class="seg" id="board-seg"></div><ol class="top" id="top-list"></ol>
+      <h3 data-i18n="progress.badges"></h3><ul class="badges" id="badge-list"></ul>
+    </div>
+  </section>
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,68 @@
+/* Gol Arenası göstergesi: yalnız kitte olmayan parçalar. */
+.gm-score { white-space: nowrap; }
+.gm-team { display: inline-flex; align-items: center; gap: 8px; min-width: 74px; font-weight: 600; font-size: 15px; }
+.gm-team:last-child { flex-direction: row-reverse; }
+.gm-mid { display: grid; justify-items: center; min-width: 62px; line-height: 1.15; }
+.gm-clock { font-size: 18px; font-weight: 600; color: #fff; }
+.gm-clock.low { color: #fca5a5; }
+.gm-tag:empty { display: none; }
+.cam-btn { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 62px; pointer-events: auto; }
+.cam-ico { position: relative; width: 12px; height: 11px; margin-right: 6px; border-radius: 3px; background: currentColor; }
+.cam-ico::after { content: ""; position: absolute; right: -7px; top: 1.5px; border: 4px solid transparent; border-right: 5px solid currentColor; border-left: 0; }
+.gm-wrap { display: flex; align-items: flex-end; gap: 16px; }
+.gm-panel { display: grid; gap: 6px; }
+.gm-panel small { font-size: 13px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+.gm-panel .meter i { background: #fff; }
+.gm-panel .meter.low i { background: var(--accent2); }
+.gm-pw { height: 14px; opacity: 0; transition: opacity .15s; }
+.gm-pw.on { opacity: 1; }
+.gm-panel .gm-pw i { background: var(--warn); }
+.gm-chips { display: flex; gap: 6px; flex-wrap: wrap; max-width: 320px; }
+.gm-p2 { display: flex; gap: 20px; align-items: flex-end; position: absolute; right: 16px; bottom: max(12px, env(safe-area-inset-bottom)); }
+#hud-p2 .meter { width: 150px; }
+.gm-map { width: 176px; height: 112px; }
+.nametag.me.p1 { background: #f5b83d; color: #0b0b0d; }
+.nametag.me.p2 { background: #22d3ee; color: #0b0b0d; }
+.nametag.me.p3 { background: #f472b6; color: #0b0b0d; }
+/* Gol tekrarı */
+.replay { position: absolute; inset: 0; }
+.replay::before, .replay::after { content: ""; position: absolute; left: 0; right: 0; height: 9vh; background: var(--bg); }
+.replay::before { top: 0; }
+.replay::after { bottom: 0; }
+.replay b { position: absolute; left: 28px; top: calc(9vh + 16px); font-size: 30px; font-weight: 700; letter-spacing: -.03em; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
+.hud-top, .hud-bottom, .feed { transition: opacity .2s; }
+html.replaying .hud-top, html.replaying .hud-bottom, html.replaying .gm-p2, html.replaying .feed, html.replaying .cam-btn, html.replaying .touch, html.replaying #hud-banner { opacity: 0; }
+.hud::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+html.wipe .hud::after { animation: gm-wipe .38s ease-out; }
+@keyframes gm-wipe { from { opacity: .7; } to { opacity: 0; } }
+html.cup-match #pause-restart { display: none; }
+/* Kupa */
+.cup-head p { margin: 0 0 6px; max-width: 62ch; }
+.cup-kit { width: 32px; height: 36px; flex: none; clip-path: polygon(26% 0, 40% 8%, 60% 8%, 74% 0, 100% 16%, 90% 40%, 78% 34%, 78% 100%, 22% 100%, 22% 34%, 10% 40%, 0 16%); }
+.cup-t { flex: 1; display: grid; }
+.cup-t small { color: var(--muted); }
+.cup li.locked { opacity: .55; }
+@media (max-height: 460px), (max-width: 560px) {
+  .gm-team { min-width: 0; font-size: 13px; }
+  .gm-mid { min-width: 44px; }
+  .gm-clock { font-size: 15px; }
+  .gm-map { width: 118px; height: 75px; }
+  .gm-panel .meter { width: 130px; }
+}
+@media (max-width: 560px) { .gm-team span { display: none; } .hud-top { left: auto; right: 10px; transform: none; } .feed { top: 66px; } }
+.cup li.now { border-color: rgba(255, 255, 255, .07); }
+@media (max-width: 560px) {
+  html.touch .hud-bottom { left: 12px; top: 66px; bottom: auto; transform: none; }
+  html.touch .gm-map { display: none; }
+  html.touch .respawn { bottom: 34%; font-size: 13px; }
+}
+.cup li.now { border-color: var(--line); }
+@media (max-width: 560px) {
+  html.touch .hud-bottom { left: 12px; top: 66px; bottom: auto; transform: none; }
+  html.touch .gm-map { display: none; }
+  html.touch .respawn { bottom: 34%; font-size: 13px; }
+}
+#results .table td { padding: 7px 8px; font-size: 15px; }
+@media (max-height: 780px) { #results .panel { padding: 22px 30px; } #res-title { font-size: 44px; } }
+/* html.touch sınıfı kitin .touch katman kuralına takılmasın; yoksa sahaya dokunuş ulaşmaz. */
+html.touch { position: static; pointer-events: auto; }
