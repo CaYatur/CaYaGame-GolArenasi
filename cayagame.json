@@ -2,7 +2,7 @@
   "$schema": "https://game.cayadev.com/schema/cayagame-1.json",
   "format": 1,
   "id": "gol-arenasi",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": {
     "tr": "Gol Arenası",
     "en": "Goal Arena"
@@ -313,6 +313,42 @@
       "description": {
         "tr": "Toplam 50 gol at.",
         "en": "Score 50 goals in total."
+      },
+      "hidden": false
+    },
+    {
+      "id": "volley",
+      "name": {
+        "tr": "Havada kaptı",
+        "en": "Out of the air"
+      },
+      "description": {
+        "tr": "Vole ya da rövaşatayla gol at.",
+        "en": "Score with a volley or bicycle kick."
+      },
+      "hidden": false
+    },
+    {
+      "id": "on-fire",
+      "name": {
+        "tr": "Ateş hattı",
+        "en": "Line of fire"
+      },
+      "description": {
+        "tr": "Alevli şutla gol at.",
+        "en": "Score with a fire shot."
+      },
+      "hidden": false
+    },
+    {
+      "id": "ankles",
+      "name": {
+        "tr": "Bel kıran",
+        "en": "Ankle breaker"
+      },
+      "description": {
+        "tr": "Bir maçta üç kez çalımla adam geç.",
+        "en": "Beat an opponent with a skill move three times in a match."
       },
       "hidden": false
     }

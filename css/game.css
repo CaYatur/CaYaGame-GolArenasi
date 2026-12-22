@@ -66,3 +66,18 @@ html.cup-match #pause-restart { display: none; }
 @media (max-height: 780px) { #results .panel { padding: 22px 30px; } #res-title { font-size: 44px; } }
 /* html.touch sınıfı kitin .touch katman kuralına takılmasın; yoksa sahaya dokunuş ulaşmaz. */
 html.touch { position: static; pointer-events: auto; }
+/* Takım ateşi, tam vuruş bandı, çalım düğmesi */
+.gm-team { position: relative; padding-bottom: 5px; }
+.gm-heat { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; }
+.gm-heat i { display: block; height: 100%; width: 0; background: #ff8a2a; transition: width .25s ease-out; }
+.gm-team:last-child .gm-heat i { margin-left: auto; }
+.gm-heat.full i { animation: gm-hot .5s steps(2, jump-none) infinite; }
+@keyframes gm-hot { from { background: #ff8a2a; } to { background: #ffe08a; } }
+.gm-pw { position: relative; }
+.gm-pw u { position: absolute; top: 0; bottom: 0; background: rgba(74, 222, 128, .5); }
+.gm-pw i { position: relative; }
+.gm-panel .gm-pw.sweet i { background: #4ade80; }
+.tbtn.t3 { right: 116px; bottom: max(108px, calc(env(safe-area-inset-bottom) + 108px)); }
+@media (max-height: 460px) { .tbtn.t3 { right: 104px; bottom: 92px; } }
+@media (max-width: 560px) { .gm-team span.gm-heat { display: block; } }
+@media (prefers-reduced-motion: reduce) { .gm-heat.full i { animation: none; } }

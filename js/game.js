@@ -9,16 +9,16 @@
 
   // ------------------------------------------------------------------ maç boyunca tutulan küçük notlar
   let run = { sim: null };
-  const track = (sim) => { if (run.sim !== sim) run = { sim, behind: 0, powers: new Set(), golden: false, swell: 0, hint: false }; return run; };
+  const track = (sim) => { if (run.sim !== sim) run = { sim, behind: 0, powers: new Set(), golden: false, swell: 0, hint: false, feints: 0 }; return run; };
 
   // ------------------------------------------------------------------ gösterge
   let hud = null;
   function buildHud(app, sim, me) {
     const mine = me ? me.team : 0, order = [mine, 1 - mine], two = app.session && app.session.mes && app.session.mes.length > 1, old = [$('cam-btn'), $('hud-p2')];
-    const side = order.map((t) => { const n = el('b', { class: 'ts', text: '0' }), k = el('span', { class: 'gm-team' }, [el('i', { class: 'dot', style: { background: cssOf(sim, t) } }), el('span', { text: teamName(app, sim, t) })]); return { t, n, k }; });
+    const side = order.map((t) => { const n = el('b', { class: 'ts', text: '0' }), ht = el('i'), hb = el('span', { class: 'gm-heat' }, [ht]), k = el('span', { class: 'gm-team' }, [hb, el('i', { class: 'dot', style: { background: cssOf(sim, t) } }), el('span', { text: teamName(app, sim, t) })]); return { t, n, k, ht, hb }; });
     const clock = el('b', { class: 'gm-clock' }), tag = el('small', { class: 'gm-tag' });
     clear($('hud-top')).append(el('div', { class: 'score-pill gm-score' }, [side[0].k, side[0].n, el('span', { class: 'gm-mid' }, [clock, tag]), side[1].n, side[1].k]));
-    const panel = (pid, name) => { const st = el('i'), pw = el('i'), stB = el('div', { class: 'meter' }, [st]), pwB = el('div', { class: 'meter gm-pw' }, [pw]), chips = el('div', { class: 'gm-chips' }); return { pid, st, pw, stB, pwB, chips, key: '', box: el('div', { class: 'gm-panel' }, [chips, pwB, el('small', { text: name }), stB]) }; };
+    const panel = (pid, name) => { const st = el('i'), pw = el('i'), sweet = el('u', { style: { left: GOL.PERFECT[0] * 100 + '%', width: (GOL.PERFECT[1] - GOL.PERFECT[0]) * 100 + '%' } }), stB = el('div', { class: 'meter' }, [st]), pwB = el('div', { class: 'meter gm-pw' }, [sweet, pw]), chips = el('div', { class: 'gm-chips' }); return { pid, st, pw, stB, pwB, chips, key: '', box: el('div', { class: 'gm-panel' }, [chips, pwB, el('small', { text: name }), stB]) }; };
     const ps = two ? app.session.mes.map((pid, i) => panel(pid, app.t('local.player', { n: i + 1 }))) : [panel(app.session.me, app.t('hud.stamina'))], map = el('canvas', { class: 'gm-map', width: 260, height: 166 });
     old.forEach((n) => { if (n) n.remove(); }); clear($('hud-bottom')).append(el('div', { class: 'gm-wrap' }, [map, ps[0].box])); if (two) $('hud').append(el('div', { id: 'hud-p2', class: 'gm-p2' }, ps.slice(1).map((p) => p.box)));
     if (!two) $('hud').append(el('button', { type: 'button', id: 'cam-btn', class: 'icon-btn cam-btn', 'aria-label': app.t('hud.camera'), title: app.t('hud.camera'), on: { click: () => toggleCam(app) } }, [el('span', { class: 'cam-ico' })]));
@@ -36,18 +36,19 @@
   function drawHud(app, sim, me) {
     const r = track(sim), t = app.t;
     if (!hud || hud.sim !== sim || !hud.clock.isConnected || hud.lang !== app.G.i18n.lang || (me && hud.team !== me.team)) buildHud(app, sim, me);
-    for (const s of hud.side) { const v = String(sim.score[s.t]); if (s.n.textContent !== v) { s.n.textContent = v; } }
+    for (const s of hud.side) { const v = String(sim.score[s.t]); if (s.n.textContent !== v) { s.n.textContent = v; } const q = Math.round(sim.heat[s.t] * 100); s.ht.style.width = q + '%'; s.hb.classList.toggle('full', q >= 100); }
     const f3 = sim.cfg.mode === 'first3', tm = f3 ? '3' : (sim.ot ? '+' : '') + (sim.ot ? fmtTime(Math.floor(sim.time)) : fmtTime(sim.time)); hud.clock.textContent = tm;
     hud.clock.classList.toggle('low', !f3 && !sim.ot && sim.time <= 10);
     hud.tag.textContent = sim.ot ? t('hud.golden') : f3 ? t('hud.target') : sim.cfg.cup ? t('cup.' + GOL.CUP[sim.cfg.cup.stage].id) : sim.cfg.mode === 'chaos' ? t('opt.mode.chaos') : '';
     for (const h of hud.ps) {
-      const p = sim.players.find((q) => q.pid === h.pid); if (!p) continue; h.st.style.width = Math.round(p.st * 100) + '%'; h.stB.classList.toggle('low', p.st < 0.25); h.pw.style.width = Math.round(p.ch * 100) + '%'; h.pwB.classList.toggle('on', p.ch > 0);
+      const p = sim.players.find((q) => q.pid === h.pid); if (!p) continue; h.st.style.width = Math.round(p.st * 100) + '%'; h.stB.classList.toggle('low', p.st < 0.25); h.pw.style.width = Math.round(p.ch * 100) + '%'; h.pwB.classList.toggle('on', p.ch > 0); h.pwB.classList.toggle('sweet', p.ch >= GOL.PERFECT[0] && p.ch <= GOL.PERFECT[1]);
       const act = [['rocket', p.rocket], ['turbo', p.turbo], ['magnet', p.magnet], ['freeze', p.frz], ['goal', sim.bigGoal[p.team === 0 ? 1 : 0]]].filter((x) => x[1] > 0), key = act.map((x) => x[0] + Math.ceil(x[1])).join();
       if (key !== h.key) { h.key = key; clear(h.chips); act.forEach(([k, v]) => h.chips.append(el('span', { class: 'chip' }, [el('i', { class: 'dot', style: { background: GOL.POWER_CSS[k] } }), ' ' + t(k === 'freeze' ? 'power.frozen' : 'power.' + k) + ' ' + Math.ceil(v)]))); }
     }
     const chase = !hud.two && Boolean(app.view && app.view.chase()); hud.map.hidden = !chase; if (chase) drawMap(sim, me);
     const first = sim.phase === 'countdown' && app.stats.matches < 3 && sim.score[0] + sim.score[1] === 0;
-    app.note(first ? t(document.documentElement.classList.contains('touch') ? 'hint.touch' : 'hint.keys') : '');
+    const touch = document.documentElement.classList.contains('touch'), g = sim.lastGoal, celebrate = me && sim.phase === 'goal' && g && g.team === me.team && !me.cel && !(app.view && app.view.replaying);
+    app.note(first ? t(touch ? 'hint.touch' : 'hint.keys') : celebrate ? t(touch ? 'hint.celebrateTouch' : 'hint.celebrate') : '');
     // Tribün uğultusu: top kaleye yaklaştıkça yükselir, golden sonra patlar.
     const b = sim.ball, near = K.clamp(1 - (sim.P.L - Math.abs(b.x)) / 12, 0, 1); r.swell = Math.max(0, r.swell - 0.02);
     const lv = sim.phase === 'play' || sim.phase === 'goal' ? 1 : 0.7;
@@ -61,8 +62,10 @@
       case 'count': app.banner(String(e.n), '', 800); s.play('beep'); break;
       case 'go': app.banner(t('hud.go'), '', 800); s.play('whistle'); break;
       case 'kickoff': s.play('whistle', 0.6); break;
-      case 'kick': s.play(e.rk ? 'rocket' : 'kick', 0.5 + e.pw * 0.6, pan); if (e.pw > 0.5) r.swell = Math.max(r.swell, 0.35); break;
+      case 'kick': s.play(e.rk ? 'rocket' : 'kick', 0.5 + e.pw * 0.6, pan); if (e.pf) s.play('perfect', 0.8, pan); if (e.pw > 0.5) r.swell = Math.max(r.swell, 0.35); if (e.vo && who) app.feed([el('small', { text: t(e.vo === 2 ? 'feed.bicycle' : 'feed.volley') + ' ' }), el('b', { style: { color: cssOf(sim, who.team) }, text: label(app, who) })]); break;
       case 'pass': s.play('pass', 0.8, pan); break;
+      case 'feint': s.play('feint', 0.8, pan); if (e.v && who === me && !versus(app, sim) && ++r.feints >= 3) app.unlock('ankles'); break;
+      case 'hot': s.play('hot', me && me.team === e.team ? 1 : 0.5); if (me && me.team === e.team) app.banner(t('hud.hot'), t('hud.hotSub'), 1500); else app.feed([el('b', { style: { color: cssOf(sim, e.team) }, text: teamName(app, sim, e.team) }), el('span', { text: ' ' + t('feed.hot') })]); break;
       case 'trap': s.play('trap', 0.5, pan); break;
       case 'bounce': s.play('bounce', Math.min(1, e.v / 9), pan); break;
       case 'wall': s.play('wall', Math.min(1, e.v / 18), pan); break;
@@ -78,9 +81,9 @@
       case 'goal': {
         const as = sim.byId(e.as), mine = me && who === me && !e.own && !versus(app, sim); if (me) r.behind = Math.max(r.behind, sim.score[1 - me.team] - sim.score[me.team]);
         s.play('net', 1, pan); s.play('whistle', 0.7); s.play(me && e.team !== me.team ? 'groan' : 'cheer'); r.swell = me && e.team !== me.team ? 0.5 : 1;
-        app.banner(t(e.own ? 'goal.own' : 'goal.title'), who ? (as ? t('goal.assist', { name: label(app, who), assist: label(app, as) }) : label(app, who)) : teamName(app, sim, e.team), 2000);
+        app.banner(t(e.own ? 'goal.own' : e.hot ? 'goal.hot' : e.vo === 2 ? 'goal.bicycle' : e.vo ? 'goal.volley' : 'goal.title'), who ? (as ? t('goal.assist', { name: label(app, who), assist: label(app, as) }) : label(app, who)) : teamName(app, sim, e.team), 2000);
         app.feed([el('small', { text: t(e.own ? 'feed.own' : 'feed.goal') + ' ' }), el('b', { style: { color: cssOf(sim, e.team) }, text: who ? label(app, who) : teamName(app, sim, e.team) }), as ? el('small', { text: ' + ' + label(app, as) }) : null, el('small', { text: '  ' + t('feed.speed', { n: e.sp }) })]);
-        if (mine) { app.unlock('first-goal'); if (e.sp >= 100) app.unlock('screamer'); if (e.d >= 16) app.unlock('long-range'); if (sim.ot) { r.golden = true; app.unlock('golden-goal'); } if (me.goals >= 3) app.unlock('hat-trick'); }
+        if (mine) { app.unlock('first-goal'); if (e.sp >= 100) app.unlock('screamer'); if (e.d >= 16) app.unlock('long-range'); if (e.vo) app.unlock('volley'); if (e.hot) app.unlock('on-fire'); if (sim.ot) { r.golden = true; app.unlock('golden-goal'); } if (me.goals >= 3) app.unlock('hat-trick'); }
         break;
       }
       case 'ot': app.banner(t('hud.golden'), t('hud.goldenSub'), 2200); s.play('whistle'); break;
@@ -120,6 +123,9 @@
     const out = { won: w === -1 ? undefined : won, delay: 2200, title: t(w === -1 ? 'results.draw' : won ? 'results.win' : 'results.lose'), sub: `${teamName(app, sim, 0)} ${sim.score[0]} : ${sim.score[1]} ${teamName(app, sim, 1)}`, head: ['col.player', 'col.goals', 'col.assists', 'col.steals', 'col.saves'].map((k) => t(k)) };
     const pts = (p) => p.goals * 3 + p.assists * 2 + p.steals * 0.5 + p.saves * 0.5;
     out.rows = sim.players.slice().sort((a, b) => (a.team - b.team) * (me && me.team === 1 ? -1 : 1) || (a.gk ? 1 : 0) - (b.gk ? 1 : 0) || pts(b) - pts(a)).map((p) => ({ me: p === me, pid: p.pid, bot: p.bot, color: cssOf(sim, p.team), cells: [label(app, p), p.goals, p.assists, p.steals, p.gk ? p.saves : '-'] }));
+    const best = sim.players.filter((p) => !p.gk).sort((a, b) => pts(b) - pts(a) || (a.team === w ? -1 : 1))[0], tot = sim.poss[0] + sim.poss[1] || 1, a0 = Math.round(sim.poss[0] / tot * 100);
+    out.sub += ` · ${t('results.shots', { a: sim.shots[0], b: sim.shots[1] })} · ${t('results.possession', { a: a0, b: 100 - a0 })}`;
+    if (best && pts(best) > 0) { const row = out.rows.find((q) => q.pid === best.pid); if (row) row.cells[0] = '★ ' + row.cells[0]; out.sub += ` · ${t('results.best', { name: label(app, best) })}`; }
     if (!me) return out;
     // Aynı cihazda birbirine karşı oynanan maç eğlence içindir: istatistik ve rozet yazılmaz.
     if (versus(app, sim)) { if (w !== -1) { out.title = t('results.teamWon', { team: teamName(app, sim, w) }); out.won = true; } return out; }
@@ -148,12 +154,13 @@
   window.GAME = {
     slug: 'gol-arenasi', options, View: GOL.View, onEvent, onEnd, hud: drawHud,
     normalize(c) { const o = { mode: 'match', size: 3, mins: 3, diff: 'normal', locals: 1, vs: 'with' }; for (const x of options) if (c && x.values.includes(c[x.id])) o[x.id] = c[x.id]; return o; },
-    createSim: (c, a) => new GOL.Sim(c, a), predictEvents: ['kick', 'pass', 'slide'], snapDist: 3.5, teams: () => true, localMax: 4, localTeam: (i, c) => (c.vs === 'against' ? i % 2 : 0),
+    createSim: (c, a) => new GOL.Sim(c, a), predictEvents: ['kick', 'pass', 'slide', 'feint'], snapDist: 3.5, teams: () => true, localMax: 4, localTeam: (i, c) => (c.vs === 'against' ? i % 2 : 0),
     tiles: [{ id: 'cup', run: openCup }],
     looks: [null, ['matches', 3], ['goals', 10], ['wins', 5], ['assists', 10], ['cups', 1]].map((need, i) => Object.assign({ img: `assets/img/look-${i}.webp` }, need && { need })),
     buttons: [
       { bit: 1, keys: ['Space', 'KeyJ'], keys2: ['KeyJ', 'Numpad1'], mouse: 0, pad: [0, 2], label: 'btn.shoot' }, { bit: 2, keys: ['KeyE', 'KeyK'], keys2: ['KeyK', 'Numpad2'], mouse: 2, pad: [1, 3], label: 'btn.pass' },
       { bit: 4, keys: ['ShiftLeft', 'ShiftRight', 'KeyL'], keys2: ['KeyL', 'Numpad3'], pad: [7, 5], label: 'btn.sprint' },
+      { bit: 8, keys: ['KeyQ', 'KeyI'], keys2: ['KeyI', 'Numpad0'], pad: [4, 6], label: 'btn.feint' },
     ],
     key(app, c) { if (c === 'KeyC') { toggleCam(app); return true; } if (c === 'Space' && app.view && app.view.replaying) { app.view.skipReplay(); return true; } return false; },
     sounds: {
@@ -161,20 +168,21 @@
       rocket: [['sawtooth', 120, 420, 0.5, 0.2], ['noise', 700, 2400, 0.7, 0.4], ['sine', 160, 45, 0.25, 0.7]], bounce: [['sine', 150, 80, 0.07, 0.3]], wall: [['noise', 420, 180, 0.12, 0.5], ['sine', 120, 70, 0.12, 0.4]],
       post: [['triangle', 1180, 1140, 0.5, 0.28], ['sine', 1770, 1720, 0.35, 0.16], ['sine', 590, 570, 0.6, 0.22]], net: [['noise', 3200, 900, 0.32, 0.3]], slide: [['noise', 1300, 420, 0.35, 0.28]], tackle: [['noise', 700, 250, 0.12, 0.45], ['sine', 140, 60, 0.12, 0.5]],
       block: [['sine', 150, 70, 0.1, 0.5]], save: [['noise', 900, 350, 0.1, 0.5], ['sine', 210, 90, 0.12, 0.5]], power: [['triangle', 520, 1040, 0.16, 0.26], ['triangle', 780, 1560, 0.2, 0.2, 0.09]],
+      feint: [['noise', 2400, 700, 0.16, 0.26], ['sine', 260, 420, 0.1, 0.16]], perfect: [['triangle', 880, 900, 0.18, 0.2], ['sine', 1320, 1330, 0.24, 0.14, 0.03]], hot: [['sawtooth', 130, 390, 0.4, 0.12], ['noise', 500, 2200, 0.5, 0.26], ['triangle', 520, 780, 0.3, 0.14, 0.18]],
       whistle: [['square', 2350, 2300, 0.09, 0.07], ['square', 2480, 2420, 0.24, 0.07, 0.1], ['noise', 2600, 2400, 0.32, 0.06]], end: [['square', 2350, 2300, 0.12, 0.07], ['square', 2350, 2300, 0.12, 0.07, 0.2], ['square', 2480, 2380, 0.7, 0.08, 0.4]],
       cheer: [['noise', 520, 900, 0.7, 0.5], ['noise', 900, 640, 2.6, 0.42, 0.25], ['noise', 1700, 1200, 2, 0.16, 0.2]], groan: [['noise', 480, 260, 1.3, 0.35]], ooh: [['noise', 430, 620, 0.35, 0.3], ['noise', 620, 330, 0.7, 0.28, 0.3]],
     },
     stats: { matches: 0, wins: 0, goals: 0, assists: 0, steals: 0, cups: 0, legends: 0, streak: 0, bestStreak: 0, cup: null },
     statLine: (app) => app.t('stat.line', { w: app.stats.wins, g: app.stats.goals, c: app.stats.cups }),
     boards: [{ id: 'goals', mine: (s) => s.goals }, { id: 'wins', mine: (s) => s.wins }, { id: 'cups', mine: (s) => s.cups }, { id: 'streak', mine: (s) => s.bestStreak }],
-    achievements: ['first-goal', 'first-win', 'hat-trick', 'playmaker', 'ball-winner', 'screamer', 'long-range', 'golden-goal', 'clean-sheet', 'comeback', 'all-powers', 'hard-win', 'cup', 'legend', 'online-win', 'goals-50'],
+    achievements: ['first-goal', 'first-win', 'hat-trick', 'playmaker', 'ball-winner', 'screamer', 'long-range', 'golden-goal', 'clean-sheet', 'comeback', 'all-powers', 'hard-win', 'cup', 'legend', 'online-win', 'goals-50', 'volley', 'on-fire', 'ankles'],
     settingsExtra(app, box) {
       const s = el('select', {}, ['side', 'chase'].map((v) => el('option', { value: v, text: app.t('cam.' + v) }))); s.value = app.settings.cam === 'chase' ? 'chase' : 'side';
       s.addEventListener('change', () => { app.settings.cam = s.value; app.saveSettings(); });
       const r = el('input', { type: 'checkbox' }); r.checked = app.settings.replay !== false; r.addEventListener('change', () => { app.settings.replay = r.checked; app.saveSettings(); });
       box.append(el('label', { class: 'field' }, [el('span', { text: app.t('settings.camera') }), s]), el('label', { class: 'check' }, [r, el('span', { text: app.t('settings.replay') })]));
     },
-    help: (app) => [['goal', 3], ['keys', 5], ['touch', 3], ['pad', 2], ['two', 4], ['tips', 5], ['powers', 5], ['cup', 2]].map(([k, n]) => [app.t('help.' + k), Array.from({ length: n }, (_, i) => app.t(`help.${k}.${i + 1}`))]),
+    help: (app) => [['goal', 3], ['skills', 6], ['keys', 6], ['touch', 3], ['pad', 2], ['two', 4], ['tips', 5], ['powers', 5], ['cup', 2]].map(([k, n]) => [app.t('help.' + k), Array.from({ length: n }, (_, i) => app.t(`help.${k}.${i + 1}`))]),
     attract() { const s = new GOL.Sim({ mode: 'match', size: 3, mins: 5, diff: 'normal', seed: (Date.now() & 0xffffff) || 1 }, true); s.begin(); return s; },
   };
 })();

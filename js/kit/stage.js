@@ -149,10 +149,13 @@ c+=sc*disc*(smoothstep(.99955,.9998,s)*18.);gl_FragColor=vec4(c,1.);}`;
   function jersey(o) {
     return canvasTex(512, 256, (g, w, h) => {
       g.fillStyle = o.shirt; g.fillRect(0, 0, w, h); const dark = 'rgba(0,0,0,.16)', p = o.pattern || 'plain', c2 = o.shirt2 || '#ffffff';
-      if (p === 'stripes') { g.fillStyle = c2; for (let i = 0; i < 8; i++) g.fillRect(i * w / 8, 0, w / 16, h); } if (p === 'hoops') { g.fillStyle = c2; for (let i = 0; i < 3; i++) g.fillRect(0, h * (0.2 + i * 0.27), w, h * 0.12); } if (p === 'sash') { g.strokeStyle = c2; g.lineWidth = 34; for (const x of [0, w / 2, w]) { g.beginPath(); g.moveTo(x - 70, 0); g.lineTo(x + 70, h); g.stroke(); } }
+      if (p === 'stripes') { g.fillStyle = c2; for (let i = 0; i < 8; i++) g.fillRect(i * w / 8, 0, w / 16, h); } if (p === 'hoops') { g.fillStyle = c2; for (let i = 0; i < 3; i++) g.fillRect(0, h * (0.2 + i * 0.27), w, h * 0.12); } if (p === 'sash') { g.strokeStyle = c2; g.lineWidth = 34; for (const x of [w * 0.75]) { g.beginPath(); g.moveTo(x - 80, 0); g.lineTo(x + 80, h); g.stroke(); } }
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.08)'); gr.addColorStop(1, 'rgba(0,0,0,.14)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.fillStyle = dark; g.fillRect(0, h - 10, w, 10); g.fillStyle = c2; g.fillRect(0, h - 16, w, 5);
-      if (o.number !== undefined) { g.fillStyle = o.numberColor || '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 118px Geist, Arial, sans-serif'; g.fillText(o.number, w * 0.75, h * 0.5); g.font = '800 46px Geist, Arial, sans-serif'; g.fillText(o.number, w * 0.25 - 26, h * 0.36); }
+      if (p === 'plain') { g.fillStyle = 'rgba(0,0,0,.09)'; for (let i = 0; i < 16; i += 2) g.fillRect(i * w / 16, 0, w / 16, h); }
+      // Sırt u=0.25, göğüs u=0.75. Desenli formada okunsun diye numara forma rengiyle çerçevelenir.
+      const num = (px, x, y) => { g.font = `800 ${px}px Geist, Arial, sans-serif`; g.lineJoin = 'round'; g.lineWidth = px * 0.16; g.strokeStyle = o.shirt; g.strokeText(o.number, x, y); g.fillStyle = o.numberColor || '#ffffff'; g.fillText(o.number, x, y); };
+      if (o.number !== undefined) { g.textAlign = 'center'; g.textBaseline = 'middle'; num(116, w * 0.25, h * 0.52); if (p !== 'sash') num(44, w * 0.75 - 26, h * 0.42); g.fillStyle = o.numberColor || '#ffffff'; g.beginPath(); g.moveTo(w * 0.75 + 14, h * 0.34); g.lineTo(w * 0.75 + 42, h * 0.34); g.lineTo(w * 0.75 + 42, h * 0.43); g.quadraticCurveTo(w * 0.75 + 40, h * 0.49, w * 0.75 + 28, h * 0.52); g.quadraticCurveTo(w * 0.75 + 16, h * 0.49, w * 0.75 + 14, h * 0.43); g.closePath(); g.lineWidth = 8; g.strokeStyle = o.shirt; g.stroke(); g.fill(); }
     });
   }
   /**
@@ -162,30 +165,63 @@ c+=sc*disc*(smoothstep(.99955,.9998,s)*18.);gl_FragColor=vec4(c,1.);}`;
   class Human {
     constructor(o) {
       const g = this.g = new T.Group(), b = this.body = new T.Group(); g.add(b);
-      // Vinil oyuncak dili: tek parça gövde, iri yuvarlak baş, iki nokta göz, topuz eller, küt botlar. Ayrıntı yok, siluet var.
-      const sk = SKINS[(o.skin | 0) % 4], st = (o.style | 0) % 6, hair = o.hair || ['#2a211f', '#7a3f22', '#e9b44c', '#241c1c', '#4a2f24', '#2f2a3d'][st], shoe = o.shoe || '#f5f3ee', shorts = o.shorts || '#1b2230', sock = o.sock || sk;
-      const vinyl = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.45 }); this.shirt = new T.MeshPhysicalMaterial({ map: jersey(o), roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.5 });
-      const add = (par, list, m) => { const x = mesh(list.length > 1 ? T.mergeGeometries(list) : list[0], m); par.add(x); return x; };
+      // Vinil oyuncak dili: iri yuvarlak baş, sade ama ifadeli yüz, dolgun tek parça saç, kısa küt uzuvlar.
+      const sk = SKINS[(o.skin | 0) % 4], st = (o.style | 0) % 6, hair = o.hair || ['#14110f', '#7a3f22', '#e9b44c', '#17100e', '#3a231a', '#1d1a2b'][st], shoe = o.shoe || ['#f5f3ee', '#fbbf24', '#22d3ee', '#f5f3ee', '#fb7185', '#fbbf24'][st], shorts = o.shorts || '#1b2230', sock = o.sock || sk, trim = o.shirt2 || '#ffffff';
+      const vinyl = new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.45 }); this.shirt = new T.MeshPhysicalMaterial({ map: jersey(o), roughness: 0.6, clearcoat: 0.12, clearcoatRoughness: 0.5 });
+      const add = (par, list, m) => { const x = mesh(list.length > 1 ? T.mergeGeometries(list) : list[0], m); par.add(x); return x; }, tone = (c, k) => '#' + new T.Color(c).multiplyScalar(k).getHexString(), torus = (r, w, sx, sz, seg = 32) => { const q = new T.TorusGeometry(r, w, 8, seg); q.rotateX(Math.PI / 2); q.scale(sx, 1, sz); return q; };
       const hip = this.hip = new T.Group(); hip.position.y = 0.62; b.add(hip);
-      const torso = lathe(smoothPts([[0.268, 0.02], [0.286, 0.1], [0.28, 0.26], [0.248, 0.4], [0.17, 0.5], [0.0001, 0.535]], 26), 36); torso.scale(0.9, 1, 1.02); torso.rotateY(Math.PI); add(hip, [torso], this.shirt);
-      const pel = lathe(smoothPts([[0.0001, -0.155], [0.17, -0.145], [0.262, -0.06], [0.272, 0.03]], 14), 36); pel.scale(0.9, 1, 1.02); add(hip, [paint(pel, shorts)], vinyl);
-      // Baş: hafif basık, yumuşak köşeli tek hacim
-      const h = this.head = new T.Group(); h.position.y = 0.47; hip.add(h);
+      const torso = lathe(smoothPts([[0.245, -0.035], [0.262, 0.0], [0.268, 0.1], [0.27, 0.25], [0.246, 0.385], [0.172, 0.49], [0.0001, 0.53]], 26), 36); torso.scale(0.88, 1, 1.03); torso.rotateY(Math.PI); add(hip, [torso], this.shirt);
+      const pel = lathe(smoothPts([[0.0001, -0.15], [0.15, -0.14], [0.235, -0.075], [0.24, 0.0]], 12), 32); pel.scale(0.9, 1, 1.02);
+      add(hip, [paint(pel, shorts), paint(torus(0.128, 0.026, 1, 1.02), trim, 0, 0.492, 0)], vinyl);
+      // Baş: hafif basık, yumuşak köşeli hacim. HA, HB, HC yarı eksenler; saç ve yüz parçaları bu yüzeye oturur.
+      const h = this.head = new T.Group(); h.position.y = 0.47; hip.add(h); const HA = 0.296, HB = 0.2835, HC = 0.321, HN = 2.7, HY = 0.3;
       const soft = (r, n, sx, sy, sz, th = Math.PI) => { const g = new T.SphereGeometry(1, r < 0.2 ? 24 : 40, r < 0.2 ? 16 : 26, 0, 6.2832, 0, th), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = r / Math.pow(Math.pow(Math.abs(x), n) + Math.pow(Math.abs(y), n) + Math.pow(Math.abs(z), n), 1 / n); P.setXYZ(i, x * k * sx, y * k * sy, z * k * sz); } g.computeVertexNormals(); return g; };
-      add(h, [paint(soft(0.315, 2.7, 0.94, 0.9, 1.02), sk, 0, 0.3, 0)], vinyl);
-      const eyes = []; for (const s of [-1, 1]) eyes.push(paint(ball(0.034, 0.42, 1.25, 0.95, 18), '#16181d', 0.293, 0.3, s * 0.098)); this.eyes = add(h, eyes, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.18 }));
-      const H = [], X = [], cap = (th, k = 1.045, tilt = 0.3) => { const g = soft(0.315 * k, 2.7, 0.94, 0.9, 1.02, th); g.rotateZ(tilt); return g; }, acc = o.hat || ['#f43f5e', '#f43f5e', '#f43f5e', '#ef4444', '#f59e0b', '#fbbf24'][st];
-      if (st === 0) H.push(paint(cap(1.42), hair, 0, 0.3, 0));
-      if (st === 1) { H.push(paint(cap(1.45), hair, 0, 0.3, 0), paint(ball(0.125, 1, 1, 1, 24), hair, -0.12, 0.66, 0)); }
-      if (st === 2) { const f = soft(0.15, 2.6, 1.75, 0.95, 0.5); H.push(paint(cap(1.15), hair, 0, 0.3, 0), paint(f, hair, 0.0, 0.585, 0)); }
-      if (st === 3) { const af = soft(0.37, 2.1, 0.92, 0.98, 1.04, 1.5); af.rotateZ(0.5); H.push(paint(af, hair, -0.05, 0.36, 0)); const bd = new T.TorusGeometry(0.312, 0.034, 14, 48); bd.rotateX(Math.PI / 2); bd.scale(0.97, 1.1, 1.05); bd.rotateZ(0.12); X.push(paint(bd, acc, 0.006, 0.425, 0)); }
-      if (st === 4) { X.push(paint(cap(1.36, 1.065, 0.12), acc, 0, 0.3, 0)); const v = soft(0.2, 2.4, 1, 0.13, 1.08); v.rotateZ(-0.06); X.push(paint(v, acc, 0.25, 0.4, 0)); }
-      if (st === 5) { H.push(paint(cap(1.5), hair, 0, 0.3, 0)); const G = [new T.CylinderGeometry(0.17, 0.158, 0.09, 40, 1, true)]; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832; G.push(new T.ConeGeometry(0.075, 0.13, 20).translate(Math.cos(a) * 0.12, 0.09, Math.sin(a) * 0.12)); } const cr = mesh(T.mergeGeometries(G.map((x) => x.toNonIndexed())), new T.MeshPhysicalMaterial({ color: acc, metalness: 0.9, roughness: 0.28, side: T.DoubleSide }), 0, 0.62, 0); cr.rotation.z = 0.1; h.add(cr); }
-      if (H.length + X.length) add(h, H.concat(X), new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.6, clearcoat: 0.15, side: T.DoubleSide }));
+      const headR = (x, y, z) => 1 / Math.pow(Math.pow(Math.abs(x) / HA, HN) + Math.pow(Math.abs(y) / HB, HN) + Math.pow(Math.abs(z) / HC, HN), 1 / HN), face = (y, z) => HA * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(y) / HB, HN) - Math.pow(Math.abs(z) / HC, HN)), 1 / HN);
+      const HD = [paint(soft(0.315, HN, 0.94, 0.9, 1.02), sk, 0, HY, 0), paint(ball(0.03, 0.8, 0.85, 1.05, 14), tone(sk, 0.94), face(-0.035, 0) + 0.006, HY - 0.035, 0)]; if (st !== 5) for (const q of [-1, 1]) HD.push(paint(ball(0.062, 0.72, 1.05, 0.5, 16), sk, -0.012, HY - 0.02, q * 0.322), paint(ball(0.036, 0.72, 1.05, 0.4, 12), tone(sk, 0.78), 0.004, HY - 0.02, q * 0.344)); add(h, HD, vinyl);
+      const eyes = [], brow = []; for (const q of [-1, 1]) {
+        eyes.push(paint(ball(0.036, 0.42, 1.28, 0.95, 18), '#16181d', face(0.01, 0.1) - 0.002, HY + 0.01, q * 0.1), paint(ball(0.0105, 0.6, 1, 1, 8), '#ffffff', face(0.01, 0.1) + 0.0135, HY + 0.028, q * 0.1 - 0.011));
+        const w = new T.CapsuleGeometry(0.0125, 0.055, 4, 10); w.rotateX(Math.PI / 2); w.rotateX(q * 0.14); w.scale(0.8, 1, 1); brow.push(paint(w, tone(hair, st === 2 ? 0.62 : 0.8), face(0.088, 0.105) + 0.004, HY + 0.088, q * 0.105));
+      }
+      const plain = (geo, m) => { const x = add(h, geo, m); x.castShadow = false; return x; }, dark = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, side: T.DoubleSide }); this.eyes = plain(eyes, dark); this.brows = plain(brow, dark);
+      // Ağız: sakinken ince gülümseme, sevinçte açık
+      const my = -0.098, bend = (geo, off) => { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), z = P.getX(i); P.setXYZ(i, face(my + y, z) + off + P.getZ(i), HY + my + y, z); } geo.computeVertexNormals(); return geo; };
+      const sm = new T.TorusGeometry(0.052, 0.0085, 6, 20, 1.9); sm.rotateZ(-Math.PI / 2 - 0.95); sm.translate(0, 0.045, 0); this.smile = plain([paint(bend(sm, 0), tone(sk, 0.3))], dark);
+      const mo = new T.CircleGeometry(0.062, 24, Math.PI, Math.PI), tg = new T.CircleGeometry(0.034, 16); tg.scale(1, 0.62, 1); tg.translate(0, -0.036, 0); const te = new T.PlaneGeometry(0.094, 0.016, 8, 1); te.translate(0, -0.009, 0); this.grin = plain([paint(bend(mo, 0.004), '#4a1418'), paint(bend(tg, 0.007), '#e0606a'), paint(bend(te, 0.008), '#ffffff')], dark); this.grin.visible = false;
+      /** Baş yüzeyini izleyen dolgun saç. line(φ): saç çizgisinin tepeden açısı, vol(θ, φ): kalınlık. φ=0 alın, π ense. */
+      const hairCap = (line, vol, rows = 20, seg = 56) => {
+        const P = [], I = []; for (let j = 0; j <= rows; j++) for (let i = 0; i <= seg; i++) { const f = i / seg * 6.28319, end = line(f), v = j / rows, th = end * v, x = Math.sin(th) * Math.cos(f), y = Math.cos(th), z = Math.sin(th) * Math.sin(f), edge = v > 0.84 ? Math.sqrt(Math.max(0, 1 - ((v - 0.84) / 0.16) ** 2)) : 1, r = headR(x, y, z) * (0.985 + (0.03 + vol(th, f)) * edge); P.push(x * r, HY + y * r, z * r); }
+        for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) { const p = j * (seg + 1) + i, q = p + seg + 1; I.push(p, p + 1, q, p + 1, q + 1, q); } const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
+        const N = geo.attributes.normal; for (let j = 0; j <= rows; j++) { const p = j * (seg + 1), q = p + seg, n = new T.Vector3(N.getX(p) + N.getX(q), N.getY(p) + N.getY(q), N.getZ(p) + N.getZ(q)).normalize(); for (const k of [p, q]) N.setXYZ(k, n.x, n.y, n.z); } for (let i = 0; i <= seg; i++) N.setXYZ(i, 0, 1, 0); return geo;
+      };
+      const mix = (f, front, side, back) => { const c = Math.cos(f); return c > 0 ? K.lerp(side, front, K.clamp(c * 1.5 - 0.3, 0, 1)) : K.lerp(side, back, K.clamp(-c * 1.6, 0, 1)); }, front = (f) => Math.max(0, Math.cos(f)) ** 2;
+      const spike = (len, r, x, y, z, tz, tx = 0) => { const q = lathe(smoothPts([[0.0001, len], [r * 0.3, len * 0.86], [r * 0.82, len * 0.36], [r, 0], [r * 0.7, -0.04], [0.0001, -0.05]], 14), 16); q.rotateX(tx); q.rotateZ(tz); return paint(q, hair, x, y, z); };
+      const H = [], X = [], acc = o.hat || ['#f43f5e', '#ef4444', '#f43f5e', '#ef4444', '#f59e0b', '#fbbf24'][st];
+      if (st === 0) H.push(paint(hairCap((f) => mix(f, 0.98 + 0.12 * Math.sin(f * 2 + 0.7), 1.5, 2.08), (th, f) => 0.1 + 0.2 * front(f) * Math.sin(Math.min(1, th / 0.95) * 2.6) + 0.05 * Math.sin(f - 0.8) + 0.016 * Math.sin(f * 9 + th * 5)), hair)); // yana taranmış kâkül
+      if (st === 1) { H.push(paint(hairCap((f) => mix(f, 0.9, 1.52, 2.02), (th, f) => 0.045 + 0.014 * Math.sin(f * 14) * Math.min(1, th)), hair), paint(ball(0.135, 1, 0.94, 1, 24), hair, -0.13, HY + 0.375, 0)); X.push(paint(torus(0.082, 0.024, 1, 1, 24).rotateZ(0.42), acc, -0.1, HY + 0.285, 0)); for (const q of [-1, 1]) H.push(paint(new T.CapsuleGeometry(0.018, 0.1, 4, 10).rotateX(q * -0.12), hair, 0.1, HY + 0.015, q * 0.315)); }
+      if (st === 2) { H.push(paint(hairCap((f) => mix(f, 0.86 + 0.05 * Math.cos(f * 10), 1.4, 1.95), () => 0.05), hair)); [[0.17, 0.235, 0, 0.2, -0.5], [0.13, 0.225, 0.13, 0.17, -0.42, 0.45], [0.13, 0.225, -0.13, 0.17, -0.42, -0.45], [0.03, 0.27, 0.07, 0.2, -0.06, 0.24], [0.03, 0.27, -0.08, 0.2, -0.02, -0.28], [-0.11, 0.25, 0.02, 0.18, 0.4, 0.05], [-0.09, 0.215, 0.17, 0.14, 0.34, 0.62], [-0.09, 0.215, -0.17, 0.14, 0.34, -0.62], [-0.2, 0.17, 0.07, 0.16, 0.5, 0.15], [-0.2, 0.17, -0.08, 0.15, 0.55, -0.2]].forEach(([x, y, z, l, tz, tx]) => H.push(spike(l, 0.082, x, HY + y, z, tz, tx || 0))); }
+      if (st === 3) { // kabarık afro: dolgun gövde üstünde düzenli bukleler
+        const line = (f) => mix(f, 0.8, 1.5, 2.05); H.push(paint(hairCap(line, () => 0.2), hair));
+        for (let i = 0; i < 150; i++) { const y = 1 - 2 * (i + 0.5) / 150, q = Math.sqrt(1 - y * y), f = i * 2.39996, th = Math.acos(y), x = Math.cos(f) * q, z = Math.sin(f) * q; if (th > line(Math.atan2(z, x)) - 0.09) continue; const r = headR(x, y, z) * 0.45 + 0.3 * 0.55 + 0.055, c = new T.SphereGeometry(0.062, 10, 7); H.push(paint(c, hair, x * r - 0.012, HY + y * r + 0.012, z * r)); }
+        X.push(paint(torus(1, 0.1, 1, 1, 56).scale(HA * 1.0, 0.36, HC * 1.0).rotateZ(0.1), acc, 0.012, HY + 0.135, 0)); }
+      if (st === 4) { H.push(paint(hairCap((f) => mix(f, 1.02, 1.6, 2.12), () => 0.045), hair)); X.push(paint(hairCap((f) => mix(f, 1.08, 1.2, 1.3), (th, f) => 0.105 + 0.03 * front(f)), acc), paint(ball(0.024, 1, 0.6, 1, 12), tone(acc, 0.8), 0, HY + 0.325, 0)); const v = soft(0.19, 2.3, 1.05, 0.1, 1.12); v.rotateZ(-0.16); X.push(paint(v, tone(acc, 0.86), 0.29, HY + 0.142, 0)); for (const q of [-0.52, 0.52]) { const arc = new T.TorusGeometry(0.318, 0.004, 5, 28, Math.PI * 0.78); arc.rotateZ(0.35); arc.rotateY(q * 2); X.push(paint(arc, tone(acc, 0.72), 0, HY + 0.012, 0)); } }
+      if (st === 5) {
+        H.push(paint(hairCap((f) => mix(f, 0.94 + 0.05 * Math.cos(f * 7), 1.72, 2.5), (th, f) => 0.1 + 0.07 * (1 - front(f)) * Math.min(1, th / 1.8) + 0.02 * Math.sin(f * 8)), hair)); const G = [new T.CylinderGeometry(0.2, 0.185, 0.075, 40, 1, true), torus(0.187, 0.017, 1, 1, 40).translate(0, -0.036, 0)]; for (let i = 0; i < 6; i++) { const q = i / 6 * 6.2832, c = Math.cos(q) * 0.197, z = Math.sin(q) * 0.197; G.push(new T.ConeGeometry(0.066, 0.12, 4, 1).rotateY(Math.PI / 4).scale(0.35, 1, 1).rotateY(-q).translate(c, 0.092, z), new T.SphereGeometry(0.021, 10, 8).translate(c * 1.01, 0.158, z * 1.01)); }
+        const cr = mesh(T.mergeGeometries(G.map((x) => { x = x.toNonIndexed(); return x; })), new T.MeshPhysicalMaterial({ color: acc, metalness: 0.85, roughness: 0.3, side: T.DoubleSide }), -0.01, HY + 0.32, 0); cr.rotation.z = 0.08; h.add(cr);
+      }
+      if (H.length + X.length) add(h, H.concat(X), new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.62, clearcoat: 0.12, side: T.DoubleSide }));
       // Kısa, küt uzuvlar; iki parça olduğu için koşu hâlâ doğal bükülür
-      const limb = (r1, r2, l) => lathe(smoothPts([[0.0001, r1 * 0.98], [r1 * 0.75, r1 * 0.66], [r1, 0], [r2, -l], [r2 * 0.75, -l - r2 * 0.66], [0.0001, -l - r2 * 0.98]], 16), 20), shirtC = o.shirt, long = o.sleeve === 'long';
-      this.arms = [-1, 1].map((s) => { const u = new T.Group(); u.position.set(0, 0.385, s * 0.262); hip.add(u); add(u, [paint(limb(0.085, 0.074, 0.17), shirtC)], vinyl); const e = new T.Group(); e.position.y = -0.17; u.add(e); add(e, [paint(limb(0.068, 0.058, 0.13), long ? shirtC : sk), paint(ball(o.gloves ? 0.108 : 0.082, 1, 1.04, 0.95, 20), o.gloves || sk, 0.005, -0.18, 0)], vinyl); u.e = e; return u; });
-      this.legs = [-1, 1].map((s) => { const u = new T.Group(); u.position.set(0, -0.05, s * 0.135); hip.add(u); add(u, [paint(limb(0.118, 0.108, 0.17), shorts)], vinyl); const e = new T.Group(); e.position.y = -0.2; u.add(e); const boot = soft(0.125, 2.5, 1.32, 0.74, 0.92); add(e, [paint(limb(0.088, 0.08, 0.2), sock), paint(boot, shoe, 0.045, -0.285, 0), paint(soft(0.122, 3, 1.3, 0.2, 0.9), '#2a2f3a', 0.045, -0.358, 0)], vinyl); u.e = e; return u; });
+      const limb = (r1, r2, l) => lathe(smoothPts([[0.0001, r1 * 0.98], [r1 * 0.75, r1 * 0.66], [r1, 0], [r2, -l], [r2 * 0.75, -l - r2 * 0.66], [0.0001, -l - r2 * 0.98]], 16), 20), tube = (pts, seg = 22) => lathe(pts, seg), shirtC = o.shirt, long = o.sleeve === 'long';
+      this.arms = [-1, 1].map((s) => {
+        const u = new T.Group(); u.position.set(0, 0.385, s * 0.25); hip.add(u); add(u, [paint(limb(0.088, 0.082, 0.14), shirtC), paint(torus(0.082, 0.0135, 1, 1, 22), long ? shirtC : trim, 0, -0.165, 0)], vinyl); const e = new T.Group(); e.position.y = -0.17; u.add(e);
+        const glove = o.gloves, hand = glove || sk; add(e, [paint(limb(0.066, 0.055, 0.13), long ? shirtC : sk), paint(ball(glove ? 0.104 : 0.076, 0.92, 1.1, 0.86, 20), hand, 0.006, -0.19, 0), paint(ball(glove ? 0.044 : 0.032, 1, 1.35, 1, 12), hand, glove ? 0.082 : 0.058, -0.17, -s * 0.03)].concat(glove ? [paint(torus(0.066, 0.02, 1, 1, 20), trim, 0, -0.118, 0)] : []), vinyl); u.e = e; return u;
+      });
+      this.legs = [-1, 1].map((s) => {
+        const u = new T.Group(); u.position.set(0, -0.05, s * 0.128); hip.add(u);
+        const leg = tube([[0.0001, 0.1], [0.09, 0.075], [0.118, 0], [0.126, -0.1], [0.134, -0.172], [0.126, -0.18], [0.09, -0.17]]); leg.scale(1, 1, 0.97); const stripe = new T.CapsuleGeometry(0.014, 0.15, 3, 8); stripe.scale(1.25, 1, 0.5); stripe.rotateX(-s * 0.06);
+        add(u, [paint(leg, shorts), paint(stripe, trim, 0, -0.075, s * 0.121)], vinyl); const e = new T.Group(); e.position.y = -0.2; u.add(e);
+        const boot = soft(0.118, 2.5, 1.36, 0.7, 0.88), B = [paint(ball(0.083, 1, 1, 1, 16), sk, 0, -0.006, 0), paint(limb(0.08, 0.074, 0.19).translate(0, -0.03, 0), sock), paint(torus(0.079, 0.014, 1, 1, 22), trim, 0, -0.056, 0), paint(boot, shoe, 0.045, -0.288, 0), paint(soft(0.115, 3, 1.36, 0.17, 0.88), '#2a2f3a', 0.045, -0.352, 0)];
+        for (let i = 0; i < 3; i++) B.push(paint(new T.CapsuleGeometry(0.008, 0.045, 3, 6).rotateX(Math.PI / 2), '#2a2f3a', 0.075 + i * 0.032, -0.212 - i * i * 0.0035 - i * 0.004, 0)); add(e, B, vinyl); u.e = e; return u;
+      });
       this.ph = Math.random() * 6; this.k = 0; this.sl = 0; this.dv = 0; this.ar = 0; this.ch = 0; this.run = 0; this.bl = Math.random() * 4;
     }
     animate(dt, s) {
@@ -202,7 +238,8 @@ c+=sc*disc*(smoothstep(.99955,.9998,s)*18.);gl_FragColor=vec4(c,1.);}`;
       this.hip.rotation.y = Math.sin(ph) * 0.16 * run * g; this.hip.scale.y = 1 + br * 0.006 * idle;
       this.body.rotation.z = -(0.09 + fast * 0.13) * run * g + sl * 0.95 + (s.lean || 0) - ar * 0.06; this.body.rotation.x = (s.roll || 0) + this.dv * 1.25;
       this.head.rotation.z = (0.06 + fast * 0.1) * run * g - sl * 0.55 + ch * 0.2; this.head.rotation.y = -this.hip.rotation.y * 0.8 + (idle > 0.6 ? Math.sin(this.t2 * 0.33) * 0.22 * idle : 0); this.head.rotation.x = s.stun ? Math.sin(this.t2 * 6) * 0.35 : 0;
-      this.bl -= dt; if (this.bl < 0) this.bl = 2 + Math.random() * 4; this.eyes.scale.y = this.bl < 0.12 ? 0.15 : 1; this.eyes.position.y = this.bl < 0.12 ? 0.255 : 0;
+      this.bl -= dt; if (this.bl < 0) this.bl = 2 + Math.random() * 4; this.eyes.scale.y = this.bl < 0.12 ? 0.15 : 1; this.eyes.position.y = this.bl < 0.12 ? 0.2635 : 0;
+      const joy = ch > 0.4 || s.happy, effort = this.k > 0.3 || sl > 0.4 || s.push; this.grin.visible = Boolean(joy); this.smile.visible = !joy; this.brows.position.y = D(this.brows.position.y, joy || s.stun ? 0.022 : effort ? -0.02 : 0, 14);
     }
   }
   /** Eğimli geçişli zemin gölgesi yerine: oyuncunun altındaki halka. */

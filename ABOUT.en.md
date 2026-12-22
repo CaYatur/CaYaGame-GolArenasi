@@ -2,7 +2,9 @@ The floodlights are on and the stands are full. Goal Arena is fast football on a
 
 ## How to play
 
-Hold the shoot button and release it to strike. The longer you hold, the harder the shot. Pass, sprint, and slide in to win the ball back. Your teammates can be bots or friends.
+Hold the shoot button and release it in the green part of the power bar: a perfect shot is faster and truer. Beat opponents with a skill move, pass into space, and hit volleys or bicycle kicks. Slide in to win the ball back. Your teammates can be bots or friends.
+
+Passes, steals, saves and skill moves fill your team's fire. When it is full, your next hard shot catches fire. After a goal, you pick the celebration.
 
 ## Match types
 

@@ -3,7 +3,7 @@
   'use strict';
   const K = window.K, T = window.THREE, GOL = window.GOL, { BR, GOAL } = GOL, NUMS = [10, 7, 9, 11, 8, 5, 4, 6], MARK = ['#ffffff', '#f5b83d', '#22d3ee', '#f472b6'];
   const V = (x, y, z) => new T.Vector3(x, y, z), basic = (c, o) => new T.MeshBasicMaterial(Object.assign({ color: c, transparent: true, depthWrite: false }, o));
-  const RSTART = 1.75, RBACK = 1.7, RLEN = 3.35; // tekrar kutlamadan sonra başlar, golden bu kadar öncesini gösterir
+  const RSTART = 2.5, RBACK = 1.7, RLEN = 3.35; // tekrar kutlamadan sonra başlar, golden bu kadar öncesini gösterir
 
   /** Oyuncak top: krem gövde, on iki iri yuvarlak benek. */
   function ballTex() {
@@ -25,6 +25,30 @@
       if (kind === 'turbo') { g.beginPath(); g.moveTo(10, -46); g.lineTo(-26, 8); g.lineTo(-3, 8); g.lineTo(-10, 46); g.lineTo(28, -12); g.lineTo(4, -12); g.closePath(); g.fill(); }
       if (kind === 'magnet') { g.rotate(0.5); g.lineWidth = 21; g.lineCap = 'butt'; g.beginPath(); g.moveTo(-24, -34); g.lineTo(-24, 4); g.arc(0, 4, 24, Math.PI, 0, true); g.lineTo(24, -34); g.stroke(); g.globalCompositeOperation = 'destination-out'; g.fillRect(-40, -20, 80, 6); }
     });
+  }
+
+  // ------------------------------------------------------------------ özel hareketler (kitin yürüyüş ve koşusunun üstüne biner)
+  const ease = (u) => u * u * (3 - 2 * u);
+  /** Gövdeyi ayaktan değil belden döndürür; lift kadar havalandırır. */
+  function flip(h, a, lift) { h.body.rotation.z = a; h.body.position.x = 0.62 * Math.sin(a); h.body.position.y = 0.62 - 0.62 * Math.cos(a) + lift; }
+  function moves(h, o, dt) {
+    const [aL, aR] = h.arms, [lL, lR] = h.legs; h.body.position.x = 0; h.body.rotation.y = 0;
+    if (o.fe && !h.feOn) h.ft = 0.0001; h.feOn = Boolean(o.fe); if (o.vo) { h.vt = 0.0001; h.vk = o.vo; }
+    if (h.ft > 0) { h.ft += dt / 0.4; if (h.ft >= 1) h.ft = 0; else { h.body.rotation.y = -ease(h.ft) * Math.PI * 2; aL.rotation.x += 0.7 * Math.sin(h.ft * Math.PI); aR.rotation.x -= 0.7 * Math.sin(h.ft * Math.PI); } }
+    if (h.vt > 0) {
+      h.vt += dt / (h.vk === 2 ? 0.72 : 0.5); if (h.vt >= 1) h.vt = 0; else {
+        const u = h.vt, up = Math.sin(u * Math.PI);
+        if (h.vk === 2) { flip(h, ease(u) * Math.PI * 2, up * 0.75); lR.rotation.z = 1.9 * up; lR.e.rotation.z = -0.1; lL.rotation.z = 0.5 - 1.1 * up; lL.e.rotation.z = -1.1 * up; aL.rotation.x = 1.3 * up; aR.rotation.x = -1.3 * up; }
+        else { h.body.position.y += up * 0.42; h.body.rotation.z += up * 0.45; lR.rotation.z = 1.75 * up; lR.e.rotation.z = -0.15; aL.rotation.x = 1.1 * up; aR.rotation.x = -0.8 * up; }
+      }
+    }
+    if (o.cel) {
+      if (h.celK !== o.cel) { h.celK = o.cel; h.ct = 0; } h.ct += dt; const t = h.ct;
+      if (o.cel === 1) { const u = Math.min(1, (t % 1.25) / 0.8), up = Math.sin(u * Math.PI); flip(h, u < 1 ? ease(u) * Math.PI * 2 : 0, up * 0.95); lL.rotation.z = lR.rotation.z = 0.9 * up; lL.e.rotation.z = lR.e.rotation.z = -1.5 * up; aL.rotation.x = 2.5 - up; aR.rotation.x = -2.5 + up; }
+      if (o.cel === 2) { const k = Math.min(1, t / 0.25); h.body.position.y = -0.27 * k; h.body.rotation.z = 0.32 * k; h.body.position.x = 0.1 * k; for (const l of [lL, lR]) { l.rotation.z = 0.25 * k; l.e.rotation.z = -1.95 * k; } aL.rotation.x = 1.75 * k; aR.rotation.x = -1.75 * k; aL.e.rotation.z = aR.e.rotation.z = 0.1; h.head.rotation.z = 0.35 * k; }
+      if (o.cel === 3) { h.body.rotation.x = Math.sin(t * 3.4) * 0.34; h.body.rotation.y = o.v < 1 ? t * 2.2 : 0; aL.rotation.x = 1.5; aR.rotation.x = -1.5; aL.rotation.z = aR.rotation.z = 0; aL.e.rotation.z = aR.e.rotation.z = 0; }
+      if (o.cel === 4) { const b = Math.sin(t * 9), c = Math.sin(t * 4.5); h.body.position.y = Math.abs(b) * 0.09; h.hip.rotation.y = c * 0.55; h.body.rotation.x = c * 0.12; aL.rotation.x = 1.4 + b * 1.1; aR.rotation.x = -1.4 + b * 1.1; aL.e.rotation.z = aR.e.rotation.z = 1.1; lL.rotation.z = Math.max(0, b) * 0.8; lR.rotation.z = Math.max(0, -b) * 0.8; lL.e.rotation.z = -Math.max(0, b); lR.e.rotation.z = -Math.max(0, -b); }
+    } else h.celK = 0;
   }
 
   class View {
@@ -53,7 +77,7 @@
     mkAim() {
       const g = new T.PlaneGeometry(1, 0.8); g.rotateX(-Math.PI / 2); g.translate(0.5, 0, 0);
       const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { p: { value: 0 }, l: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 u;uniform float p;uniform float l;
-void main(){float y=abs(u.y-.5)*.8;float x=u.x*l;float hd=l-.75;float body=(1.-smoothstep(.13,.155,y))*step(x,hd+.05);float tip=1.-smoothstep(-.02,.02,y-(l-x)*.5);tip*=step(hd,x);float a=max(body*smoothstep(0.,1.2,x),tip);vec3 k=mix(vec3(1.),mix(vec3(1.,.72,.12),vec3(1.,.16,.1),smoothstep(.55,.95,p)),smoothstep(.15,.5,p));gl_FragColor=vec4(k,a*.92);}` })); m.renderOrder = 2; m.visible = false; return { m, u: m.material.uniforms };
+void main(){float y=abs(u.y-.5)*.8;float x=u.x*l;float hd=l-.75;float body=(1.-smoothstep(.13,.155,y))*step(x,hd+.05);float tip=1.-smoothstep(-.02,.02,y-(l-x)*.5);tip*=step(hd,x);float a=max(body*smoothstep(0.,1.2,x),tip);vec3 k=mix(vec3(1.),mix(vec3(1.,.72,.12),vec3(1.,.16,.1),smoothstep(.55,.95,p)),smoothstep(.15,.5,p));if(p>=.78&&p<=.94)k=vec3(.25,1.,.45);gl_FragColor=vec4(k,a*.92);}` })); m.renderOrder = 2; m.visible = false; return { m, u: m.material.uniforms };
     }
     mkTrail(s) {
       const N = this.tn = 26, g = new T.BufferGeometry(), ix = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(N * 6), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(N * 6), 3)); for (let i = 0; i < N - 1; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix);
@@ -85,35 +109,39 @@ void main(){float y=abs(u.y-.5)*.8;float x=u.x*l;float hd=l-.75;float body=(1.-s
     human(p) {
       const key = [p.team, p.skin, p.gk ? 1 : 0, p.bot ? 1 : 0, p.pid].join('|'), old = this.h.get(p.id); if (old && old.key === key) return old; if (old) this.drop(p.id, old);
       const kit = this.kits[p.team], k = p.gk ? kit.gk || GOL.KITS[p.team].gk : kit, mates = this.sim.players.filter((q) => q.team === p.team && !q.gk), n = p.gk ? 1 : NUMS[mates.indexOf(p) % NUMS.length];
-      const h = new K.Human({ shirt: k.shirt, shirt2: k.trim, numberColor: k.trim, number: n, shorts: k.shorts, sock: k.sock, skin: (p.id * 7 + p.skin * 3) % 4, style: p.skin, gloves: p.gk ? '#f8f5ee' : undefined, sleeve: p.gk ? 'long' : 'short' });
+      const h = new K.Human({ shirt: k.shirt, shirt2: k.trim, numberColor: k.trim, number: n, shorts: k.shorts, sock: k.sock, pattern: k.pattern, skin: (p.id * 7 + p.skin * 3) % 4, style: p.skin, gloves: p.gk ? '#f8f5ee' : undefined, sleeve: p.gk ? 'long' : 'short' });
       if (!p.bot) h.arms[0].add(K.mesh(new T.CylinderGeometry(0.094, 0.09, 0.055, 24, 1, true), new T.MeshStandardMaterial({ color: '#fbbf24', side: T.DoubleSide, roughness: 0.55 }), 0, -0.07, 0)); // kaptan bandı insan oyuncuyu gösterir
       h.key = key; h.kick = false; h.y = 0; this.scene.add(h.g); this.h.set(p.id, h); return h;
     }
     drop(id, h) { this.scene.remove(h.g); h.g.traverse((n) => { if (n.geometry) n.geometry.dispose(); if (n.material) { if (n.material.map) n.material.map.dispose(); n.material.dispose(); } }); this.h.delete(id); this.stage.dropLabel(id); }
-    pose(p) { return { id: p.id, x: p.rx, z: p.rz, f: p.f, v: Math.hypot(p.vx, p.vz), sl: p.sl > 0 && !p.gk ? 1 : 0, dv: p.gk && p.sl > 0.12 ? Math.sign(Math.sin(p.f)) : 0, st: p.stun > 0 ? 1 : 0, k: 0 }; }
+    pose(p) { return { id: p.id, x: p.rx, z: p.rz, f: p.f, v: Math.hypot(p.vx, p.vz), sl: p.sl > 0 && !p.gk ? 1 : 0, dv: p.gk && p.sl > 0.12 ? Math.sign(Math.sin(p.f)) : 0, st: p.stun > 0 ? 1 : 0, k: 0, fe: p.fe > 0 ? 1 : 0, vo: 0, cel: this.sim.phase === 'goal' ? p.cel : 0 }; }
     drawHuman(p, h, o, dt, cheer) {
-      const g = h.g, dive = o.dv ? o.dv * (p.team === 0 ? 1 : -1) : 0, f = o.dv ? (p.team === 0 ? 0 : Math.PI) : o.f; h.f = h.f === undefined ? f : h.f + K.angDiff(h.f, f) * (1 - Math.exp(-22 * dt)); h.y = K.damp(h.y, dive ? 0.42 : 0, dive ? 12 : 7, dt);
-      g.position.set(o.x, h.y, o.z); g.rotation.y = -h.f; h.animate(dt, { speed: o.v, slide: o.sl, dive, stun: o.st, cheer, kick: o.k, push: p.gk && this.sim.ball.own === p.id && !this.replaying });
+      const g = h.g, dive = o.dv ? o.dv * (p.team === 0 ? 1 : -1) : 0, C = this.stage.camera, f = o.dv ? (p.team === 0 ? 0 : Math.PI) : o.cel && o.v < 1.5 && !this.replaying ? Math.atan2(C.position.z - o.z, C.position.x - o.x) : o.f; h.f = h.f === undefined ? f : h.f + K.angDiff(h.f, f) * (1 - Math.exp(-(o.cel ? 9 : 22) * dt)); h.y = K.damp(h.y, dive ? 0.42 : 0, dive ? 12 : 7, dt);
+      g.position.set(o.x, h.y, o.z); g.rotation.y = -h.f; h.animate(dt, { speed: o.v, slide: o.sl, dive, stun: o.st, cheer, happy: o.cel > 0, kick: o.k, push: p.gk && this.sim.ball.own === p.id && !this.replaying }); moves(h, o, dt);
     }
 
     // ------------------------------------------------------------------ olaylar
     event(e, me) {
       const S = this.stage, sim = this.sim, h = e.id && this.h.get(e.id), A = this.arena, dust = '#c9b98c';
       if ((e.e === 'kick' || e.e === 'pass') && h) {
-        h.kick = true; if (e.e === 'pass') return; S.puff(e.x, 0.1, e.z, { n: 4, size: 0.5, color: dust, alpha: 0.26 }); if (e.pw > 0.5 || e.rk) this.turf(e.x, e.z, 6);
+        h.kick = true; if (e.vo) h.vol = e.vo; if (e.e === 'pass') return; S.puff(e.x, 0.1, e.z, { n: 4, size: 0.5, color: dust, alpha: 0.26 }); if (e.pw > 0.5 || e.rk) this.turf(e.x, e.z, 6);
         if (e.rk) { S.burst(e.x, 0.4, e.z, { n: 24, speed: 6, colors: ['#ff8a2a', '#ffd166'], size: 0.1, life: 0.5, grav: 4, glow: 2.5 }); S.shake(0.35); }
-      } else if (e.e === 'slide') { const p = sim.byId(e.id); if (p) { S.puff(p.rx, 0.1, p.rz, { n: 7, size: 0.6, color: dust, alpha: 0.3 }); this.turf(p.rx, p.rz, 8); } }
+        if (e.pf || e.rk) { this.wave(e.x, e.z, e.rk ? '#ff8a2a' : '#ffffff'); if (me && e.id === me.id) { this.punch = e.rk ? 1 : 0.6; if (e.pf && !e.rk) S.shake(0.16); } }
+      } else if (e.e === 'feint') { S.puff(e.x, 0.1, e.z, { n: 6, size: 0.55, color: dust, alpha: 0.3 }); this.turf(e.x, e.z, 7); if (me && e.v === me.id) S.shake(0.2); }
+      else if (e.e === 'hot') { for (const p of sim.players) if (p.team === e.team && !p.gk) this.wave(p.rx, p.rz, '#ff8a2a'); A.cheer(e.team, 0.6); }
+      else if (e.e === 'slide') { const p = sim.byId(e.id); if (p) { S.puff(p.rx, 0.1, p.rz, { n: 7, size: 0.6, color: dust, alpha: 0.3 }); this.turf(p.rx, p.rz, 8); } }
       else if (e.e === 'steal' && e.hard) { this.turf(e.x, e.z, 10); S.puff(e.x, 0.2, e.z, { n: 6, size: 0.5, color: dust, alpha: 0.3 }); if (me && (e.id === me.id || e.v === me.id)) S.shake(0.3); }
       else if (e.e === 'wall' && e.v > 14) S.shake(0.12);
       else if (e.e === 'post') { S.burst(e.x, 1.2, e.z, { n: 12, speed: 4, color: '#ffffff', size: 0.07, life: 0.4 }); S.shake(0.4); A.cheer(0, 0.4); A.cheer(1, 0.4); }
       else if (e.e === 'save') { const p = sim.byId(e.id); S.puff(e.x, 1, e.z, { n: 4, size: 0.4, color: '#ffffff', alpha: 0.25 }); if (p) A.cheer(p.team, 0.55); }
-      else if (e.e === 'power') { const c = GOL.POWER_CSS[e.k]; S.burst(e.x, 0.9, e.z, { n: 22, speed: 4.5, up: 2, color: c, size: 0.13, life: 0.7, glow: 1.5 }); const w = K.ring(c, 0.7, 0.86, 0.9); w.position.set(e.x, 0.06, e.z); this.scene.add(w); this.waves.push({ m: w, t: 0 }); }
+      else if (e.e === 'power') { const c = GOL.POWER_CSS[e.k]; S.burst(e.x, 0.9, e.z, { n: 22, speed: 4.5, up: 2, color: c, size: 0.13, life: 0.7, glow: 1.5 }); this.wave(e.x, e.z, c); }
       else if (e.e === 'goal') {
         A.goals[e.x > 0 ? 1 : 0].bulge(sim.ball.ry || 1, e.z, e.sp / 3.6); A.cheer(e.team, 1.25); A.cheer(1 - e.team, 0.1); A.pulse = 1; this.fireConfetti(Math.sign(e.x) * (sim.P.L - 1.5), 0, e.team); S.shake(0.55);
         Object.assign(this, { gAt: this.t, gX: Math.sign(e.x), gZ: e.z, scorer: e.id, gTeam: e.team, angle: Math.floor(Math.random() * 3), done: false });
       } else if (e.e === 'end') { this.endT = 0; this.endF = undefined; if (sim.winner >= 0) { A.cheer(sim.winner, 1.25); this.fireConfetti(0, 0, sim.winner); } }
       else if (e.e === 'kickoff') this.stopReplay();
     }
+    wave(x, z, c) { const w = K.ring(c, 0.7, 0.86, 0.9); w.position.set(x, 0.06, z); this.scene.add(w); this.waves.push({ m: w, t: 0 }); }
     turf(x, z, n) { this.stage.burst(x, 0.08, z, { n, speed: 2.6, up: 1.4, colors: ['#5f8f35', '#7aa548'], size: 0.07, life: 0.6 }); }
     trophy(team) {
       const g = this.cup = new T.Group(), gold = new T.MeshPhysicalMaterial({ color: '#ffc648', metalness: 0.9, roughness: 0.26, clearcoat: 0.5 }), pts = [[0.0001, 0], [0.17, 0], [0.17, 0.05], [0.07, 0.11], [0.06, 0.22], [0.13, 0.28], [0.24, 0.4], [0.28, 0.56], [0.28, 0.7], [0.25, 0.7], [0.23, 0.54], [0.0001, 0.36]].map((p) => new T.Vector2(p[0], p[1]));
@@ -122,7 +150,7 @@ void main(){float y=abs(u.y-.5)*.8;float x=u.x*l;float hd=l-.75;float body=(1.-s
     }
 
     // ------------------------------------------------------------------ gol tekrarı
-    record(b) { this.buf.push({ t: this.t, b: [b.rx, b.ry, b.rz, b.fire > 0 ? 1 : 0], p: this.sim.players.map((p) => { const o = this.pose(p), h = this.h.get(p.id); if (h && h.kick) o.k = 1; return o; }) }); while (this.buf.length && this.buf[0].t < this.t - 6) this.buf.shift(); }
+    record(b) { this.buf.push({ t: this.t, b: [b.rx, b.ry, b.rz, b.fire > 0 ? 1 : 0], p: this.sim.players.map((p) => { const o = this.pose(p), h = this.h.get(p.id); if (h && h.kick) o.k = 1; if (h && h.vol) o.vo = h.vol; return o; }) }); while (this.buf.length && this.buf[0].t < this.t - 6) this.buf.shift(); }
     stopReplay() { if (this.replaying) { this.replaying = false; this.wipe(); } this.done = true; this.tag.hidden = true; }
     skipReplay() { this.stopReplay(); }
     wipe() { const c = document.documentElement.classList; c.remove('wipe'); void this.tag.offsetWidth; c.add('wipe'); this.cut = true; }
@@ -138,6 +166,9 @@ void main(){float y=abs(u.y-.5)*.8;float x=u.x*l;float hd=l-.75;float body=(1.-s
         const a = 0.95 + Math.sin(this.t * 0.07) * 0.55, r = tall ? 12 : 9.5; lx = K.clamp(b.rx * 0.85, -L + 7, L - 7); lz = b.rz * 0.7; ly = tall ? -3.9 : 1.0; tx = K.clamp(lx + Math.cos(a) * r, -L + 1, L - 1); tz = Math.min(W - 0.8, lz + Math.sin(a) * r); ty = tall ? 6 : 3.4; rate = 1.3; fov = tall ? 52 : 40;
       } else if (sim.phase === 'end') {
         this.endT = (this.endT || 0) + dt; const w = me && sim.winner === me.team ? me : sim.players.find((p) => p.team === sim.winner && !p.gk) || me || b, a = (this.endF === undefined ? (this.endF = w.f || 0) : this.endF) - 0.7 + this.endT * 0.16; tx = K.clamp(w.rx + Math.cos(a) * 5.4, -L + 1, L - 1); tz = K.clamp(w.rz + Math.sin(a) * 5.4, -W + 1, W - 1); ty = 2.1; lx = w.rx; lz = w.rz; ly = this.cup ? 1.75 : 1.3; rate = 2.6; fov = tall ? 58 : this.cup ? 46 : 40;
+      } else if (sim.phase === 'goal' && !S.opts.reduced && this.t - this.gAt > 0.55 && sim.players.some((p) => p.id === this.scorer && p.team === this.gTeam && !p.gk)) {
+        // Sevinç: golcünün önünden, tribünü arkaya alan yakın plan
+        const w = sim.players.find((p) => p.id === this.scorer), m = me && me.team ? -1 : 1, d = tall ? 7.5 : 6.4; tx = K.clamp(w.rx - this.gX * 2.6, -L + 1, L - 1); tz = w.rz + m * d; ty = 2.5; if (Math.abs(tz) > W - 0.8) { tz = w.rz - m * d; } lx = w.rx; lz = w.rz; ly = 1.05; rate = 3.4; fov = tall ? 56 : 42;
       } else if (this.chase() && me) {
         const s = me.team ? -1 : 1, d = L + 3 - me.rx * s, want = s * Math.PI / 2 + K.clamp(Math.atan2(-me.rz * s, d) * K.clamp((L - me.rx * s) / 6, 0, 1) * 0.6, -0.5, 0.5); this.yw = this.yw === null || snap ? want : this.yw + K.angDiff(this.yw, want) * (1 - Math.exp(-3 * dt)); const fx = Math.sin(this.yw), fz = -Math.cos(this.yw);
         const px = me.rx - fx * 7.2, pz = me.rz - fz * 7.2; tx = K.clamp(px, -L + 0.5, L - 0.5); tz = K.clamp(pz, -W + 0.5, W - 0.5); ty = 3.7 + Math.hypot(px - tx, pz - tz) * 0.5; lx = me.rx + fx * 5.5 + K.clamp(b.rx - me.rx, -5, 5) * 0.14; lz = me.rz + fz * 5.5 + K.clamp(b.rz - me.rz, -5, 5) * 0.14; ly = 0.9; rate = 11; fov = tall ? 70 : 54;
@@ -151,7 +182,7 @@ void main(){float y=abs(u.y-.5)*.8;float x=u.x*l;float hd=l-.75;float body=(1.-s
       }
       if (this.intro > 0) { this.intro -= dt; const k = K.clamp(this.intro / 2.8, 0, 1) ** 2, m = Math.sign(tz) || 1; pos.set(K.lerp(tx, -L * 0.7 * m, k), K.lerp(ty, 3.2, k), K.lerp(tz, m * (W - 2), k)); look.set(K.lerp(lx, 3 * m, k), K.lerp(ly, 3.2, k), K.lerp(lz, -m * 4, k)); this.fv = K.lerp(fov, 50, k); }
       else { pos.set(D(pos.x, tx, rate), D(pos.y, ty, rate), D(pos.z, tz, rate)); look.set(D(look.x, lx, rate + 1), D(look.y, ly, rate + 1), D(look.z, lz, rate + 1)); this.fv = D(this.fv || fov, fov, 5); }
-      this.apply(this.fv);
+      this.punch = Math.max(0, (this.punch || 0) - dt * 3.2); this.apply(this.fv - (S.opts.reduced ? 0 : this.punch * this.punch * 3.2));
     }
     apply(fov) {
       const c = this.stage.camera; if (Math.abs(c.fov - fov) > 0.02) { c.fov = fov; c.updateProjectionMatrix(); } c.position.copy(this.pos); c.lookAt(this.look);
@@ -179,8 +210,8 @@ void main(){float y=abs(u.y-.5)*.8;float x=u.x*l;float hd=l-.75;float body=(1.-s
       const seen = new Set();
       for (const p of sim.players) {
         seen.add(p.id); const h = this.human(p); let o = this.pose(p);
-        if (r) { const a = r.a.p.find((q) => q.id === p.id), c = r.b.p.find((q) => q.id === p.id) || a; if (a) { o = Object.assign({}, a, { x: K.lerp(a.x, c.x, r.k), z: K.lerp(a.z, c.z, r.k), f: a.f + K.angDiff(a.f, c.f) * r.k, k: 0 }); if (this.ri >= 0) for (let i = this.ri + 1; i <= r.i; i++) { const w = this.buf[i].p.find((q) => q.id === p.id); if (w && w.k) o.k = 1; } } if (first) h.f = o.f; } else if (h.kick) o.k = 1;
-        h.kick = false; const cheer = !r && ((live && p.team === this.gTeam && !(p === me && o.v > 1)) || (sim.phase === 'end' && p.team === sim.winner)); this.drawHuman(p, h, o, bd, cheer); this.fx(p, h, o, dt, r);
+        if (r) { const a = r.a.p.find((q) => q.id === p.id), c = r.b.p.find((q) => q.id === p.id) || a; if (a) { o = Object.assign({}, a, { x: K.lerp(a.x, c.x, r.k), z: K.lerp(a.z, c.z, r.k), f: a.f + K.angDiff(a.f, c.f) * r.k, k: 0, vo: 0 }); if (this.ri >= 0) for (let i = this.ri + 1; i <= r.i; i++) { const w = this.buf[i].p.find((q) => q.id === p.id); if (w && w.k) o.k = 1; if (w && w.vo) o.vo = w.vo; } } if (first) h.f = o.f; } else { if (h.kick) o.k = 1; if (h.vol) o.vo = h.vol; }
+        h.kick = false; h.vol = 0; const cheer = !r && !o.cel && ((live && p.team === this.gTeam && !(p === me && o.v > 1)) || (sim.phase === 'end' && p.team === sim.winner)); this.drawHuman(p, h, o, bd, cheer); this.fx(p, h, o, dt, r);
         const mi = this.mes.indexOf(p.pid), call = p.call > 0 && me && p.team === me.team && p !== me; S.label(p.id, call ? this.app.t('hud.call') : this.app.nameOf(p), o.x, 2.08, o.z, call ? 'me' : mi >= 0 ? 'me p' + mi : 't' + p.team, this.solo && (call || !p.bot) && !r && sim.phase !== 'end' && this.intro <= 0.4 && (call || !this.chase() || p !== me));
       }
       for (const [id, h] of this.h) if (!seen.has(id)) { S.puff(h.g.position.x, 0.6, h.g.position.z, { n: 8, size: 0.7, color: '#ffffff', alpha: 0.4 }); this.drop(id, h); }
@@ -202,7 +233,7 @@ void main(){float y=abs(u.y-.5)*.8;float x=u.x*l;float hd=l-.75;float body=(1.-s
       if (p.frz > 0 && !h.ice) { h.ice = K.mesh(K.rbox(1.05, 1.95, 1.05, 0.2), new T.MeshPhysicalMaterial({ color: '#9fdcff', transparent: true, opacity: 0.32, roughness: 0.08, clearcoat: 1, depthWrite: false }), 0, 0.97, 0, false, false); h.g.add(h.ice); } if (h.ice) h.ice.visible = p.frz > 0 && !r;
       if (dt <= 0 || r) return; const at = (rate) => Math.random() < dt * rate;
       if (p.turbo > 0 && o.v > 5 && at(28)) S.puff(p.rx, 0.35, p.rz, { n: 1, size: 0.5, color: '#fde047', alpha: 0.35, glow: 1.4, life: 0.4, up: 0.2 }); if (p.rocket > 0 && at(24)) S.puff(p.rx, 0.15, p.rz, { n: 1, size: 0.3, color: '#ff7a1a', alpha: 0.6, glow: 2, life: 0.45, up: 1.6 });
-      if (p.magnet > 0 && at(14)) S.puff(p.rx, 0.5, p.rz, { n: 1, size: 0.32, color: '#e879f9', alpha: 0.5, glow: 1.8, life: 0.5, up: 0.7, spread: 1.4 }); if (o.v > 8 && at(7)) S.puff(p.rx, 0.06, p.rz, { n: 1, size: 0.3, color: '#c9b98c', alpha: 0.16 });
+      if (!p.gk && this.sim.heat[p.team] >= 1 && this.sim.phase === 'play' && at(p.id === this.sim.ball.own ? 20 : 6)) S.puff(p.rx, 0.12, p.rz, { n: 1, size: 0.26, color: '#ff7a1a', alpha: 0.5, glow: 1.8, life: 0.4, up: 1.1 }); if (p.magnet > 0 && at(14)) S.puff(p.rx, 0.5, p.rz, { n: 1, size: 0.32, color: '#e879f9', alpha: 0.5, glow: 1.8, life: 0.5, up: 0.7, spread: 1.4 }); if (o.v > 8 && at(7)) S.puff(p.rx, 0.06, p.rz, { n: 1, size: 0.3, color: '#c9b98c', alpha: 0.16 });
     }
     marksFor(r) {
       const sim = this.sim, b = sim.ball;

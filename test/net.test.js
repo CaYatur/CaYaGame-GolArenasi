@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 global.window = global; require('../js/kit/core.js'); require('../js/kit/net.js'); const K = global.K, GOL = require('../js/sim.js');
-const game = { normalize: (c) => Object.assign({ mode: 'match', size: 3, mins: 2, diff: 'normal' }, c), createSim: (c, a) => new GOL.Sim(c, a), predictEvents: ['kick', 'pass', 'slide'], snapDist: 3.5 };
+const game = { normalize: (c) => Object.assign({ mode: 'match', size: 3, mins: 2, diff: 'normal' }, c), createSim: (c, a) => new GOL.Sim(c, a), predictEvents: ['kick', 'pass', 'slide', 'feint'], snapDist: 3.5 };
 
 /** Gecikmeli oda; saat elle ilerler. */
 class Room {

@@ -41,3 +41,30 @@ test('sekiz kişi 4\'e 4 oynayabilir, dört kişi 2\'ye 2 sığar', () => {
   const s = make({ size: 4 }); for (let i = 0; i < 8; i++) s.addPlayer({ pid: 'p' + i, name: 'P' + i, skin: i % 6 }); s.begin(); assert.equal(s.players.filter((p) => !p.bot).length, 8); for (const t of [0, 1]) assert.equal(s.players.filter((p) => p.team === t && !p.gk && !p.bot).length, 4);
   const q = make({ size: 2 }); for (let i = 0; i < 4; i++) q.addPlayer({ pid: 'p' + i, name: 'P' + i, skin: i, team: i % 2 }); q.begin(); assert.equal(q.players.filter((p) => !p.bot).length, 4); assert.equal(q.players.length, 6);
 });
+
+/** Bir insan, yanında ayrı duran öbürleri; top insanda, saha boş. */
+function solo(cfg) {
+  const s = make(Object.assign({}, cfg)); s.addPlayer({ pid: 'me', name: 'A', skin: 0, team: 0 }); s.begin(); until(s, (q) => q.phase === 'play'); s.takeEvents(); s.think = () => {};
+  const me = s.players.find((p) => p.pid === 'me'); s.players.forEach((p, i) => { if (p !== me && !p.gk) Object.assign(p, { x: -15, z: i * 1.5 - 6, vx: 0, vz: 0, ix: 0, iz: 0, b: 0 }); }); Object.assign(me, { x: 4, z: 0, f: 0, vx: 0, vz: 0 }); s.ball.own = me.id; s.ball.x = 4.7; s.ball.z = 0; return { s, me };
+}
+const shot = (hold) => { const { s } = solo(); let k; for (let i = 0; i < 90 && !k; i++) { s.setInput('me', [100, 0, i < hold ? 1 : 0]); s.step(); k = s.takeEvents().find((e) => e.e === 'kick'); } return { k, v: Math.hypot(s.ball.vx, s.ball.vz) }; };
+
+test('yeşilde bırakılan şut tam vuruştur ve aynı güçteki sıradan şuttan hızlıdır', () => { const a = shot(25), p = shot(39), f = shot(60); assert.equal(a.k.pf, 0); assert.equal(p.k.pf, 1); assert.equal(f.k.pf, 0); assert.ok(p.v > a.v); });
+
+test('çalım: top alınamaz, dipteki rakip boşa düşer, bekleme süresi işler', () => {
+  const { s, me } = solo(), foe = s.players.find((p) => p.team === 1 && !p.gk); Object.assign(foe, { x: 5.4, z: 0 }); s.setInput('me', [100, 0, 8]); s.step(); const e = s.takeEvents().find((q) => q.e === 'feint');
+  assert.ok(e && e.v === foe.id && foe.stun > 0.3); for (let i = 0; i < 19; i++) { foe.x = me.x; foe.z = me.z; foe.stun = 0; s.step(); assert.equal(s.ball.own, me.id); }
+  s.setInput('me', [100, 0, 0]); s.step(); s.setInput('me', [100, 0, 8]); s.takeEvents(); s.step(); assert.ok(!s.takeEvents().some((q) => q.e === 'feint'));
+});
+
+test('takım ateşi dolunca sert şut alev alır ve ateş biter; botlar insanın ateşini harcamaz', () => {
+  const { s, me } = solo(); s.warm(0, 2); assert.ok(s.takeEvents().some((e) => e.e === 'hot')); const bot = s.players.find((p) => p.team === 0 && p.bot && !p.gk); s.ball.own = bot.id; Object.assign(bot, { x: 8, z: 0 }); s.shoot(bot, 0.8); assert.equal(s.heat[0], 1);
+  s.ball.own = me.id; s.shoot(me, 0.8); assert.equal(s.heat[0], 0); assert.ok(s.ball.fire > 0); const k = s.takeEvents().filter((e) => e.e === 'kick').pop(); assert.equal(k.hot, 1);
+});
+
+test('havadaki topa sırtı dönük vuruş rövaşatadır, boşluğa pas öne gider', () => {
+  const { s, me } = solo(); Object.assign(s.ball, { own: 0, x: 4, y: 1.1, z: 0.3 }); me.f = Math.PI; me.ix = me.iz = 0; s.shoot(me, 0.6); assert.equal(s.takeEvents().find((e) => e.e === 'kick').vo, 2); assert.ok(Number.isFinite(s.ball.vx));
+  const q = solo(), mate = q.s.players.find((p) => p.team === 0 && p.bot && !p.gk); Object.assign(mate, { x: 9, z: 4 }); q.me.ix = 1; q.me.iz = 0.6; const slope = (b) => { q.me.b = b; q.s.ball.own = q.me.id; q.s.pass(q.me); return Math.atan2(q.s.ball.vz, q.s.ball.vx); }, n = slope(0), th = slope(4); assert.ok(th < n - 0.05);
+});
+
+test('golden sonra atan takımdaki insan sevincini seçer', () => { const { s, me } = solo(); s.goal(1); s.setInput('me', [0, 0, 0]); s.step(); s.setInput('me', [0, 0, 4]); s.step(); assert.equal(me.cel, 3); const b = new GOL.Sim(s.cfg, false); b.apply(JSON.parse(JSON.stringify(s.snapshot()))); assert.equal(b.players.find((p) => p.pid === 'me').cel, 3); });

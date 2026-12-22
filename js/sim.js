@@ -1,7 +1,8 @@
 /*
  * Gol Arenası simülasyonu: kafes futbolu. DOM ve three.js bilmez; node testlerinde de çalışır.
  * Saha xz düzleminde, y yukarı. Takım 0 (kırmızı) +x kalesine, takım 1 (mavi) -x kalesine hücum eder.
- * Top ya serbesttir ya da bir oyuncunun ayağındadır (owner). Düğmeler: 1 şut/kayma, 2 pas/pas iste, 4 depar.
+ * Top ya serbesttir ya da bir oyuncunun ayağındadır (owner). Düğmeler: 1 şut/kayma, 2 pas/pas iste, 4 depar, 8 çalım.
+ * Golden sonra aynı düğmeler atan takımın sevincini seçer.
  */
 (function (root) {
   'use strict';
@@ -10,22 +11,26 @@
 
   const PITCH = { 2: { L: 19, W: 11.5, gk: 1.07 }, 3: { L: 21.5, W: 13, gk: 0.95 }, 4: { L: 23.5, W: 14.2, gk: 0.86 } };
   const GOAL = { w: 3.1, h: 2.5, d: 2 }, CORNER = 4, BR = 0.3, PR = 0.45, GRAV = 17;
+  const PERFECT = [0.78, 0.94]; // şut gücü bu aralıkta bırakılırsa tam vuruş olur
+  const FEINT = { t: 0.34, cd: 1.3, st: 0.2, sp: 9.4 };
+  // Takım ateşine katkılar. Dolunca takımın sıradaki sert şutu alev alır.
+  const HEAT = { pass: 0.045, steal: 0.09, save: 0.08, feint: 0.1, post: 0.06, volley: 0.08, concede: 0.18 };
   // sp hız, react tepki, aim nişan hatası, gk kaleci, press baskı, shoot şut isteği. mate: tek takımda insan varsa onun bot arkadaşları.
   const DIFF = {
-    easy: { sp: 0.8, react: 0.5, aim: 0.24, gk: 0.62, press: 0.3, shoot: 0.7 },
-    normal: { sp: 0.9, react: 0.26, aim: 0.13, gk: 0.75, press: 0.7, shoot: 1 },
-    hard: { sp: 0.96, react: 0.13, aim: 0.08, gk: 0.9, press: 0.95, shoot: 1.15 },
-    legend: { sp: 1.05, react: 0, aim: 0.04, gk: 1.06, press: 1.4, shoot: 1.4 },
-    mate: { sp: 0.97, react: 0.2, aim: 0.12, gk: 0.84, press: 0.7, shoot: 1 },
+    easy: { sp: 0.8, react: 0.5, aim: 0.24, gk: 0.62, press: 0.3, shoot: 0.7, skill: 0.02 },
+    normal: { sp: 0.9, react: 0.26, aim: 0.13, gk: 0.75, press: 0.7, shoot: 1, skill: 0.05 },
+    hard: { sp: 0.96, react: 0.13, aim: 0.08, gk: 0.9, press: 0.95, shoot: 1.15, skill: 0.1 },
+    legend: { sp: 1.05, react: 0, aim: 0.04, gk: 1.06, press: 1.4, shoot: 1.4, skill: 0.16 },
+    mate: { sp: 0.97, react: 0.2, aim: 0.12, gk: 0.84, press: 0.7, shoot: 1, skill: 0.05 },
   };
   const POWERS = ['rocket', 'freeze', 'goal', 'turbo', 'magnet'];
-  const PLAYER_KEYS = ['x', 'z', 'vx', 'vz', 'f', 'ch', 'st', 'sl', 'stun', 'cd', 'ix', 'iz', 'b', 'pb', 'buf', 'rocket', 'turbo', 'magnet', 'frz', 'call', 'gkT', 'hold', 'pow', 'err'];
+  const PLAYER_KEYS = ['x', 'z', 'vx', 'vz', 'f', 'ch', 'st', 'sl', 'stun', 'cd', 'ix', 'iz', 'b', 'pb', 'buf', 'rocket', 'turbo', 'magnet', 'frz', 'call', 'gkT', 'hold', 'pow', 'err', 'fe', 'fc', 'cel'];
 
   class Sim {
     constructor(cfg, authority) {
       this.cfg = cfg; this.authority = authority; this.P = PITCH[cfg.size]; this.rng = new Rng(cfg.seed);
       this.players = []; this.nextId = 1; this.score = [0, 0]; this.tick = 0; this.ev = []; this.phase = 'countdown'; this.pt = 3;
-      this.time = cfg.mode === 'first3' ? 0 : cfg.mins * 60; this.ot = false; this.picks = []; this.pickT = 6; this.bigGoal = [0, 0]; this.winner = -2; this.kick = 0; this.lastGoal = null;
+      this.time = cfg.mode === 'first3' ? 0 : cfg.mins * 60; this.ot = false; this.picks = []; this.pickT = 6; this.bigGoal = [0, 0]; this.winner = -2; this.kick = 0; this.lastGoal = null; this.heat = [0, 0]; this.shots = [0, 0]; this.poss = [0, 0];
       this.ball = { key: 'ball', x: 0, y: BR, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, own: 0, last: 0, prev: 0, no: 0, noT: 0, fire: 0, sd: 0 };
     }
     compatible(s) { return s.cfg.seed === this.cfg.seed && s.cfg.size === this.cfg.size && s.cfg.mode === this.cfg.mode; }
@@ -36,7 +41,7 @@
 
     // ------------------------------------------------------------------ oyuncular
     mk(o) {
-      const p = Object.assign({ id: this.nextId++, pid: '', name: '', team: 0, bot: false, gk: false, skin: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, f: 0, ch: 0, st: 1, sl: 0, stun: 0, cd: 0, ix: 0, iz: 0, b: 0, pb: 0, buf: 0, rocket: 0, turbo: 0, magnet: 0, frz: 0, call: 0, gkT: 0, hold: 0, pow: 0, err: 0, goals: 0, assists: 0, saves: 0, steals: 0, away: false }, o);
+      const p = Object.assign({ id: this.nextId++, pid: '', name: '', team: 0, bot: false, gk: false, skin: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, f: 0, ch: 0, st: 1, sl: 0, stun: 0, cd: 0, ix: 0, iz: 0, b: 0, pb: 0, buf: 0, rocket: 0, turbo: 0, magnet: 0, frz: 0, call: 0, gkT: 0, hold: 0, pow: 0, err: 0, fe: 0, fc: 0, cel: 0, goals: 0, assists: 0, saves: 0, steals: 0, away: false }, o);
       p.key = 'p' + p.id; this.players.push(p); return p;
     }
     team(t, field = true) { return this.players.filter((p) => p.team === t && (!field || !p.gk)); }
@@ -75,7 +80,7 @@
     place(p, i) {
       const s = p.team === 0 ? -1 : 1, { L, W } = this.P;
       if (p.gk) { p.x = s * (L - 0.9); p.z = 0; } else { const n = Math.max(2, this.team(p.team).length); p.x = s * (i === 0 ? 3.5 : L * 0.42 + (i % 2) * 2); p.z = i === 0 ? 0 : (n === 2 ? 0.3 : (i - 1) / (n - 2) * 1.1 - 0.55) * W; }
-      Object.assign(p, { vx: 0, vz: 0, f: p.team === 0 ? 0 : Math.PI, ch: 0, sl: 0, stun: 0, cd: 0, buf: 0, frz: 0, call: 0, gkT: 0, hold: 0, pow: 0, err: 0, st: 1 });
+      Object.assign(p, { vx: 0, vz: 0, f: p.team === 0 ? 0 : Math.PI, ch: 0, sl: 0, stun: 0, cd: 0, buf: 0, frz: 0, call: 0, gkT: 0, hold: 0, pow: 0, err: 0, fe: 0, fc: 0, cel: 0, st: 1 });
     }
     kickoff(team) {
       for (let t = 0; t < 2; t++) { const l = this.team(t); l.forEach((p, i) => this.place(p, i)); this.players.filter((p) => p.team === t && p.gk).forEach((p) => this.place(p, 0)); }
@@ -84,18 +89,21 @@
     }
     setInput(pid, q) { const p = this.players.find((x) => x.pid === pid); if (p && !p.away) { p.ix = q[0] / 100; p.iz = q[1] / 100; p.b = q[2]; } }
 
+    warm(t, k) { if (this.authority && this.phase === 'play') { if (this.cfg.size === 2) k *= 0.6; const was = this.heat[t]; this.heat[t] = Math.min(1, was + k); if (was < 1 && this.heat[t] >= 1) this.emit('hot', { team: t }); } }
+
     // ------------------------------------------------------------------ adım
     step() {
       this.tick++; const dt = STEP;
       if (this.phase === 'countdown') { const a = Math.ceil(this.pt); this.pt -= dt; const c = Math.ceil(this.pt); if (c < a && c > 0) this.emit('count', { n: c }); if (this.pt <= 0) { this.phase = 'play'; this.emit('go'); } this.stick(); return; }
       if (this.phase === 'end') { this.moveAll(dt, true); this.moveBall(dt); return; }
       if (this.phase === 'goal') {
-        this.pt -= dt; this.moveAll(dt, true); this.moveBall(dt);
+        this.pt -= dt; this.celebrate(); this.moveAll(dt, true); this.moveBall(dt);
         if (this.pt <= 0 && this.authority) { if (this.isOver()) this.finish(); else { this.kickoff(this.kick); this.phase = 'countdown'; this.pt = 1.2; this.emit('kickoff'); } }
         return;
       }
       if (this.authority) { this.think(dt); this.tickPowers(dt); }
       this.moveAll(dt, false); this.actions(dt); this.contest(dt); this.moveBall(dt); if (this.phase === 'play') this.take();
+      const ow = this.byId(this.ball.own || this.ball.last); if (ow && this.authority) this.poss[ow.team] += dt;
       if (this.cfg.mode !== 'first3') {
         const was = this.time; this.time += this.ot ? dt : -dt;
         if (this.authority) {
@@ -112,13 +120,14 @@
     moveAll(dt, dead) {
       const { L, W } = this.P, b = this.ball, lv = [this.level(0), this.level(1)];
       for (const p of this.players) {
-        for (const k of ['sl', 'stun', 'cd', 'buf', 'rocket', 'turbo', 'magnet', 'frz', 'call', 'gkT']) if (p[k] > 0) p[k] = Math.max(0, p[k] - dt);
+        for (const k of ['sl', 'stun', 'cd', 'buf', 'rocket', 'turbo', 'magnet', 'frz', 'call', 'gkT', 'fe', 'fc']) if (p[k] > 0) p[k] = Math.max(0, p[k] - dt);
         const has = b.own === p.id; let ix = p.ix, iz = p.iz; const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
         if (dead) { if (this.phase === 'end' || p.bot) ix = iz = 0; }
         const sprint = (p.b & 4) && l > 0.3 && (p.st > 0.02 || p.turbo > 0) && !p.gk;
         if (sprint && !p.turbo) p.st = Math.max(0, p.st - dt * 0.34); else p.st = Math.min(1, p.st + dt * (l < 0.2 ? 0.3 : 0.17));
         let max = (sprint ? 9.6 : 7) * (has ? 0.9 : 1) * (p.ch > 0 ? 0.8 : 1) * (p.turbo > 0 ? 1.12 : 1) * (p.frz > 0 ? 0.38 : 1); if (p.bot && !p.gk) max *= lv[p.team].sp;
         if (p.sl > 0) { const k = p.sl > 0.35 ? 0 : 7; p.vx *= Math.exp(-k * dt); p.vz *= Math.exp(-k * dt); }
+        else if (p.fe > 0) { /* çalım: yön kilitli, hız korunur */ }
         else {
           if (p.stun > 0 || p.hold > 0) ix = iz = 0;
           const acc = (p.stun > 0 ? 7 : has ? 34 : 42) * dt, tx = ix * max, tz = iz * max, dx = tx - p.vx, dz = tz - p.vz, d = Math.hypot(dx, dz), k = d > acc ? acc / d : 1;
@@ -152,6 +161,7 @@
         if (p.gk) continue;
         const down = p.b & ~p.pb, up = ~p.b & p.pb, has = b.own === p.id; p.pb = p.b;
         if (p.stun > 0 || p.sl > 0) { p.ch = 0; continue; }
+        if (down & 8 && has && p.fe <= 0 && p.fc <= 0 && p.st >= FEINT.st) { this.feint(p); continue; }
         const foe = this.byId(b.own), dist = Math.hypot(b.x - p.x, b.z - p.z);
         if (down & 1) { if (foe && foe.team !== p.team && !foe.gk && dist < 5) { if (p.cd <= 0) this.slide(p); continue; } p.ch = 0.01; }
         if (p.ch > 0 && p.b & 1) p.ch = Math.min(1, p.ch + dt / 0.75);
@@ -159,6 +169,19 @@
         if (p.buf > 0 && (has || (!b.own && dist < 1.4 && b.y < 2.6 && !(b.no === p.id && b.noT > 0)))) { this.shoot(p, p.pow || 0.3); p.buf = 0; continue; }
         if (down & 2) { if (has) this.pass(p); else { p.call = 0.9; if (this.authority) this.emit('call', { p: p.pid, id: p.id }); } }
       }
+    }
+    /** Çalım: topla yana kaçış. Bu sırada top alınamaz; o an hamle yapan rakip boşa düşer. */
+    feint(p) {
+      const l = Math.hypot(p.ix, p.iz), foe = this.players.filter((e) => e.team !== p.team && !e.gk).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0];
+      let a = l > 0.2 ? Math.atan2(p.iz, p.ix) : p.f; const d = foe ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99;
+      if (d < 3.2) { const to = Math.atan2(foe.z - p.z, foe.x - p.x), off = angDiff(to, a); if (Math.abs(off) < 0.95) a = to + (off < 0 ? -0.95 : 0.95); } // rakibin üstüne değil yanına
+      Object.assign(p, { fe: FEINT.t, fc: FEINT.cd, ch: 0, buf: 0, f: a, vx: Math.cos(a) * FEINT.sp, vz: Math.sin(a) * FEINT.sp }); p.st = Math.max(0, p.st - FEINT.st);
+      const beat = d < 2.1 ? foe : null; if (beat && beat.fe <= 0) { beat.stun = Math.max(beat.stun, 0.42); beat.gkT = 0; this.warm(p.team, HEAT.feint); }
+      this.emit('feint', { p: p.pid, id: p.id, v: beat ? beat.id : 0, x: r2(p.x), z: r2(p.z) });
+    }
+    /** Golden sonra atan takımdaki insanlar düğmelerle sevincini seçer. */
+    celebrate() {
+      for (const p of this.players) { const down = p.b & ~p.pb; p.pb = p.b; if (p.gk || p.bot || !this.lastGoal || p.team !== this.lastGoal.team) continue; for (let i = 0; i < 4; i++) if (down & (1 << i)) p.cel = i + 1; }
     }
     slide(p) { p.sl = 0.75; p.cd = 1.5; const s = 12.5; const l = Math.hypot(p.ix, p.iz); if (l > 0.2) p.f = Math.atan2(p.iz, p.ix); p.vx = Math.cos(p.f) * s; p.vz = Math.sin(p.f) * s; this.emit('slide', { p: p.pid, id: p.id }); }
     release(p, t) { const b = this.ball; b.own = 0; b.sn = this.tick; b.no = p.id; b.noT = t; if (b.last !== p.id) { b.prev = b.last; b.last = p.id; } b.y = Math.max(b.y, BR); }
@@ -171,13 +194,17 @@
       return a;
     }
     shoot(p, c) {
-      const b = this.ball, s = p.team === 0 ? 1 : -1, gx = s * this.P.L, head = b.y > 1.25, dg = Math.hypot(gx - p.x, p.z), a = this.aim(p, c) + (p.err || 0); p.err = 0;
-      b.sd = dg; const rk = p.rocket > 0, pw = (14 + 17 * c) * (rk ? 1.45 : 1) * (head ? 0.75 : 1);
+      const b = this.ball, s = p.team === 0 ? 1 : -1, gx = s * this.P.L, dg = Math.hypot(gx - p.x, p.z), pf = c >= PERFECT[0] && c <= PERFECT[1], a = this.aim(p, pf ? 0.35 : c) + (p.err || 0); p.err = 0;
+      // Havadaki topa durdurmadan vuruş: sırtı kaleye dönükse rövaşata, değilse vole ya da kafa.
+      const air = b.own !== p.id && b.y > 0.75, back = air && b.y > 0.95 && Math.cos(p.f) * s < -0.15, head = b.y > 1.25 && !back, vo = back ? 2 : air && !head ? 1 : 0;
+      const human = this.players.some((q) => q.team === p.team && !q.bot), hot = this.heat[p.team] >= 1 && c >= 0.5 && dg < 26 && !(human && p.bot); if (hot) this.heat[p.team] = 0;
+      if (this.authority) { this.shots[p.team]++; if (vo) this.warm(p.team, HEAT.volley); }
+      b.sd = dg; b.vo = vo; b.hot = hot ? 1 : 0; const rk = p.rocket > 0 || hot, pw = (14 + 17 * c) * (rk ? 1.45 : pf ? 1.1 : 1) * (head ? 0.75 : vo ? 1.1 : 1);
       this.release(p, 0.3); b.x = p.x + Math.cos(a) * 0.75; b.z = p.z + Math.sin(a) * 0.75;
-      b.vx = Math.cos(a) * pw + p.vx * 0.15; b.vz = Math.sin(a) * pw + p.vz * 0.15; b.vy = head ? -1 : (1.2 + 6.2 * c * c) * clamp(dg / 16, 0.55, 1.25);
+      b.vx = Math.cos(a) * pw + p.vx * 0.15; b.vz = Math.sin(a) * pw + p.vz * 0.15; b.vy = head ? -1 : (1.2 + (pf ? 3.4 : 6.2 * c * c)) * clamp(dg / 16, 0.55, 1.25);
       b.spin = clamp(Math.sin(angDiff(p.f, a)) * 2 + (p.iz * Math.cos(a) - p.ix * Math.sin(a)) * 1.6, -2, 2) * c;
-      if (rk) { p.rocket = 0; b.fire = 1.2; } p.f = a;
-      this.emit('kick', { p: p.pid, id: p.id, pw: r2(c), rk: rk ? 1 : 0, x: r2(b.x), z: r2(b.z) });
+      if (rk) { if (!hot) p.rocket = 0; b.fire = 1.2; } p.f = a;
+      this.emit('kick', { p: p.pid, id: p.id, pw: r2(c), rk: rk ? 1 : 0, pf: pf ? 1 : 0, vo, hot: hot ? 1 : 0, x: r2(b.x), z: r2(b.z) });
     }
     passTarget(p) {
       const a = Math.hypot(p.ix, p.iz) > 0.2 ? Math.atan2(p.iz, p.ix) : p.f; let best = null, bs = -9;
@@ -193,15 +220,18 @@
       return this.players.some((e) => { if (e.team === p.team) return false; const k = clamp(((e.x - p.x) * dx + (e.z - p.z) * dz) / d2, 0, 1); return k > 0.08 && k < 0.97 && Math.hypot(p.x + dx * k - e.x, p.z + dz * k - e.z) < 1.1; });
     }
     pass(p, to) {
-      const b = this.ball, q = to || this.passTarget(p); this.release(p, 0.35); b.sd = 0; let a = p.f, sp = 14, lob = 0;
-      if (q) { const d = Math.hypot(q.x - p.x, q.z - p.z); sp = clamp(9 + d * 0.62, 11, 21); const t = d / (sp * 0.82), tx = q.x + q.vx * t * 0.85, tz = q.z + q.vz * t * 0.85; a = Math.atan2(tz - p.z, tx - p.x); if (this.laneBlocked(p, q) && d > 6) { lob = clamp(d * 0.42, 3.5, 7.5); sp = clamp(d / (2 * lob / GRAV) * 0.92, 8, 21); } }
+      const b = this.ball, q = to || this.passTarget(p), s = p.team === 0 ? 1 : -1; let th = 0; this.release(p, 0.35); b.sd = 0; let a = p.f, sp = 14, lob = 0;
+      if (q) { const d = Math.hypot(q.x - p.x, q.z - p.z); sp = clamp(9 + d * 0.62, 11, 21); const t = d / (sp * 0.82), lead = !p.gk && p.b & 4 && (q.x - p.x) * s > 1 ? clamp((this.P.L - 3 - q.x * s) * 0.5, 0, 4.5) : 0; let tx = q.x + q.vx * t * 0.85; const tz = q.z + q.vz * t * 0.85;
+        // Depar basılıyken pas: top arkadaşın önündeki boşluğa atılır.
+        if (lead > 1) { tx = clamp(Math.max(tx * s, q.x * s + lead), -this.P.L, this.P.L - 2) * s; th = 1; sp = clamp(sp + 2.5, 11, 21); }
+        a = Math.atan2(tz - p.z, tx - p.x); if (this.laneBlocked(p, q) && d > 6) { lob = clamp(d * 0.42, 3.5, 7.5); sp = clamp(d / (2 * lob / GRAV) * 0.92, 8, 21); } }
       b.x = p.x + Math.cos(a) * 0.7; b.z = p.z + Math.sin(a) * 0.7; b.vx = Math.cos(a) * sp; b.vz = Math.sin(a) * sp; b.vy = lob || 0.6; b.spin = 0; p.f = a;
-      this.emit('pass', { p: p.pid, id: p.id, x: r2(b.x), z: r2(b.z) });
+      this.emit('pass', { p: p.pid, id: p.id, th, x: r2(b.x), z: r2(b.z) });
     }
 
     // ------------------------------------------------------------------ top kapma
     contest(dt) {
-      const b = this.ball, o = this.byId(b.own); if (!o || o.gk) return;
+      const b = this.ball, o = this.byId(b.own); if (!o || o.gk || o.fe > 0) return;
       for (const p of this.players) {
         if (p.team === o.team || p.stun > 0 || (b.no === p.id && b.noT > 0)) continue;
         const d = Math.hypot(b.x - p.x, b.z - p.z);
@@ -211,7 +241,7 @@
       }
     }
     steal(p, o, hard) {
-      const b = this.ball; o.stun = hard ? 0.75 : 0.3; o.ch = 0; if (this.authority) p.steals++;
+      const b = this.ball; o.stun = hard ? 0.75 : 0.3; o.ch = 0; if (this.authority) p.steals++; this.warm(p.team, HEAT.steal);
       if (hard) { this.release(o, 0.9); b.vx = p.vx * 0.55; b.vz = p.vz * 0.55; b.vy = 2; b.last = p.id; } else { b.own = p.id; b.no = o.id; b.noT = 0.6; if (b.last !== p.id) { b.prev = 0; b.last = p.id; } }
       this.emit('steal', { p: p.pid, id: p.id, v: o.id, hard: hard ? 1 : 0, x: r2(b.x), z: r2(b.z) });
     }
@@ -227,7 +257,7 @@
           if (sp > 19) continue; bd = d; best = p;
         }
       }
-      if (best) { b.own = best.id; b.spin = 0; b.fire = 0; if (b.last !== best.id) { const l = this.byId(b.last); b.prev = l && l.team === best.team ? b.last : 0; b.last = best.id; } this.emit('trap', { id: best.id }); }
+      if (best) { b.own = best.id; b.spin = 0; b.fire = 0; if (b.last !== best.id) { const l = this.byId(b.last); b.prev = l && l.team === best.team ? b.last : 0; b.last = best.id; if (b.prev && l && !l.gk) this.warm(best.team, HEAT.pass); } this.emit('trap', { id: best.id }); }
     }
     stick() { const b = this.ball, p = this.byId(b.own); if (p) { b.x = p.x + Math.cos(p.f) * 0.72; b.z = p.z + Math.sin(p.f) * 0.72; b.y = BR; } }
     moveBall(dt) {
@@ -272,9 +302,9 @@
     goal(side) {
       const t = side === 1 ? 0 : 1, b = this.ball; this.score[t]++;
       const l = this.byId(b.last), a = this.byId(b.prev), own = Boolean(l && l.team !== t), as = !own && a && l && a !== l && a.team === t && !a.gk ? a : null;
-      if (l && !own) l.goals++; if (as) as.assists++;
-      this.phase = 'goal'; this.pt = this.isOver() && this.cfg.mode !== 'first3' ? 5 : 5.2; this.kick = 1 - t; this.lastGoal = { team: t, id: l ? l.id : 0 };
-      this.emit('goal', { team: t, id: l ? l.id : 0, as: as ? as.id : 0, own: own ? 1 : 0, sp: Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6), d: l && !own ? r2(b.sd || Math.hypot(l.x - Math.sign(b.x) * this.P.L, l.z)) : 0, x: r2(b.x), z: r2(b.z) });
+      if (l && !own) { l.goals++; if (l.bot && !l.gk) l.cel = 1 + this.rng.int(4); } this.players.forEach((q) => { q.ch = 0; }); this.heat[1 - t] = Math.min(1, this.heat[1 - t] + HEAT.concede); if (as) as.assists++;
+      this.phase = 'goal'; this.pt = this.isOver() && this.cfg.mode !== 'first3' ? 5.8 : 6; this.kick = 1 - t; this.lastGoal = { team: t, id: l ? l.id : 0 };
+      this.emit('goal', { team: t, id: l ? l.id : 0, as: as ? as.id : 0, own: own ? 1 : 0, vo: own ? 0 : b.vo || 0, hot: own ? 0 : b.hot || 0, sp: Math.round(Math.hypot(b.vx, b.vy, b.vz) * 3.6), d: l && !own ? r2(b.sd || Math.hypot(l.x - Math.sign(b.x) * this.P.L, l.z)) : 0, x: r2(b.x), z: r2(b.z) });
     }
 
     // ------------------------------------------------------------------ kaleci
@@ -282,7 +312,7 @@
       const b = this.ball, s = p.team === 0 ? -1 : 1; if (b.vx * s < -1 && sp > 6) return;
       const dive = p.sl > 0, reach = dive ? 1.25 : 0.95; if (d > reach || b.y > 2.5 || (b.no === p.id && b.noT > 0)) return;
       const gk = this.gkOf(p), hold = b.fire > 0 ? 0.05 : clamp(1.35 - sp / 27, 0.1, 1) * gk;
-      if (sp > 9) { p.saves++; const l = this.byId(b.last); this.emit('save', { id: p.id, sh: l ? l.id : 0, x: r2(b.x), z: r2(b.z) }); }
+      if (sp > 9) { p.saves++; this.warm(p.team, HEAT.save); const l = this.byId(b.last); this.emit('save', { id: p.id, sh: l ? l.id : 0, x: r2(b.x), z: r2(b.z) }); }
       if (this.rng.next() < hold) { b.own = p.id; b.vx = b.vy = b.vz = 0; b.spin = 0; p.hold = 0.7 + this.rng.next() * 0.4; if (b.last !== p.id) { b.prev = 0; b.last = p.id; } }
       else { b.vx = -s * (3 + this.rng.next() * 5); b.vz = (b.z - p.z >= 0 ? 1 : -1) * (5 + this.rng.next() * 6); b.vy = 2 + this.rng.next() * 3; b.no = p.id; b.noT = 0.45; b.spin = 0; b.prev = 0; }
     }
@@ -358,8 +388,9 @@
       if (m.had > (tight ? 0.35 : 0.9) && m.w <= 0) {
         let best = null, bv = tight ? 0.6 : 3.1;
         for (const q of mates) { const open = Math.min(...foes.map((e) => Math.hypot(e.x - q.x, e.z - q.z))), v = clamp((q.x - p.x) * s, -8, 10) * 0.26 + Math.min(open, 5) * 0.45 - (this.laneBlocked(p, q) ? 1.6 : 0) - (Math.hypot(q.x - p.x, q.z - p.z) < 3 ? 2 : 0) + (Math.hypot(gx - q.x, q.z) < 9 ? 0.8 : 0) + (q.bot ? 0 : 0.8); if (v > bv) { bv = v; best = q; } }
-        m.w = 0.4; if (best && this.rng.next() < 0.7 && !(p.pb & 2)) { this.go(p, m, best.x, best.z); m.b = 2; return; }
+        m.w = 0.4; if (best && this.rng.next() < 0.7 && !(p.pb & 2)) { this.go(p, m, best.x, best.z); m.b = (best.x - p.x) * s > 3 && !tight && this.rng.next() < 0.35 ? 6 : 2; return; }
       }
+      if (press < 1.5 && p.fc <= 0 && p.st > 0.35 && !(p.pb & 8) && this.rng.next() < D.skill * (this.cfg.size === 2 ? 0.35 : 1)) m.b |= 8;
       // Topla ilerle, yakındaki rakiplerden kaçın.
       let tx = gx - p.x, tz = m.jit * W * 0.45 * clamp((dg - 8) / 12, 0, 1) - p.z; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
       for (const e of foes) { const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz); if (d < 4.2 && -dx * s > -0.8) { const k = (4.2 - d) / 4.2 * 1.6, side = Math.sign(dz || m.jit); tx += dx / d * k * 0.3; tz += side * k; } }
@@ -380,17 +411,17 @@
     // ------------------------------------------------------------------ ağ görüntüsü
     snapshot() {
       const b = this.ball;
-      return { cfg: this.cfg, t: this.tick, ph: this.phase, pt: r3(this.pt), tm: r2(this.time), ot: this.ot ? 1 : 0, sc: this.score.slice(), pq: r2(this.pickT), lg: this.lastGoal, k: this.kick, w: this.winner, pk: this.picks, bg: this.bigGoal.map(r2), ni: this.nextId,
-        b: ['x', 'y', 'z', 'vx', 'vy', 'vz', 'spin', 'noT', 'fire', 'sd'].map((k) => r3(b[k])).concat(b.own, b.last, b.prev, b.no),
+      return { cfg: this.cfg, t: this.tick, ph: this.phase, pt: r3(this.pt), tm: r2(this.time), ot: this.ot ? 1 : 0, sc: this.score.slice(), pq: r2(this.pickT), lg: this.lastGoal, k: this.kick, w: this.winner, pk: this.picks, bg: this.bigGoal.map(r2), ni: this.nextId, ht: this.heat.map(r3), sh: this.shots, po: this.poss.map(Math.round),
+        b: ['x', 'y', 'z', 'vx', 'vy', 'vz', 'spin', 'noT', 'fire', 'sd'].map((k) => r3(b[k])).concat(b.own, b.last, b.prev, b.no, b.vo || 0, b.hot || 0),
         p: this.players.map((p) => [p.id, p.pid, p.name, p.team, (p.bot ? 1 : 0) | (p.gk ? 2 : 0) | (p.away ? 4 : 0), p.skin, p.goals, p.assists, p.saves, p.steals, PLAYER_KEYS.map((k) => r3(p[k]))]) };
     }
     apply(s) {
-      this.tick = s.t; this.phase = s.ph; this.pt = s.pt; this.time = s.tm; this.ot = !!s.ot; this.score = s.sc.slice(); this.kick = s.k; this.winner = s.w; this.picks = s.pk.slice(); this.bigGoal = s.bg.slice(); this.nextId = s.ni; this.pickT = s.pq; this.lastGoal = s.lg;
-      const b = this.ball;['x', 'y', 'z', 'vx', 'vy', 'vz', 'spin', 'noT', 'fire', 'sd', 'own', 'last', 'prev', 'no'].forEach((k, i) => { b[k] = s.b[i]; });
+      this.tick = s.t; this.phase = s.ph; this.pt = s.pt; this.time = s.tm; this.ot = !!s.ot; this.score = s.sc.slice(); this.kick = s.k; this.winner = s.w; this.picks = s.pk.slice(); this.bigGoal = s.bg.slice(); this.nextId = s.ni; this.pickT = s.pq; this.lastGoal = s.lg; this.heat = s.ht.slice(); this.shots = s.sh.slice(); this.poss = s.po.slice();
+      const b = this.ball;['x', 'y', 'z', 'vx', 'vy', 'vz', 'spin', 'noT', 'fire', 'sd', 'own', 'last', 'prev', 'no', 'vo', 'hot'].forEach((k, i) => { b[k] = s.b[i]; });
       const old = new Map(this.players.map((p) => [p.id, p]));
       this.players = s.p.map((a) => { const p = old.get(a[0]) || { id: a[0], key: 'p' + a[0], y: 0 };[p.id, p.pid, p.name, p.team] = a; p.bot = !!(a[4] & 1); p.gk = !!(a[4] & 2); p.away = !!(a[4] & 4);[, , , , , p.skin, p.goals, p.assists, p.saves, p.steals] = a; PLAYER_KEYS.forEach((k, i) => { p[k] = a[10][i]; }); return p; });
     }
   }
-  Object.assign(root.GOL || (root.GOL = {}), { Sim, PITCH, GOAL, BR, POWERS, DIFF, CORNER });
+  Object.assign(root.GOL || (root.GOL = {}), { Sim, PITCH, GOAL, BR, POWERS, DIFF, CORNER, PERFECT, FEINT });
   if (typeof module === 'object' && module.exports) module.exports = root.GOL;
 })(typeof window !== 'undefined' ? window : globalThis);

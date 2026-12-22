@@ -12,7 +12,7 @@ test('iki dilde aynı anahtarlar var, boş metin yok', () => { assert.deepEqual(
 test('kodun istediği metinler dosyada', () => {
   const keys = new Set(); for (const x of code.matchAll(/\bt\(\s*'([\w.]+\w)'/g)) keys.add(x[1]); for (const x of code.matchAll(/data-i18n="([\w.]+)"/g)) keys.add(x[1]);
   for (const v of ['match', 'chaos', 'first3']) keys.add('opt.mode.' + v).add('opt.mode.' + v + '.desc'); for (const v of [1, 2, 3, 4]) keys.add('opt.locals.' + v).add('opt.locals.' + v + '.desc'); for (const k of GOL.POWERS) keys.add('power.' + k).add('power.' + k + '.desc');
-  for (const x of js.matchAll(/\['(goal|keys|touch|pad|two|tips|powers|cup)', (\d)\]/g)) for (let i = 1; i <= +x[2]; i++) keys.add(`help.${x[1]}.${i}`).add('help.' + x[1]);
+  for (const x of js.matchAll(/\['(goal|skills|keys|touch|pad|two|tips|powers|cup)', (\d)\]/g)) for (let i = 1; i <= +x[2]; i++) keys.add(`help.${x[1]}.${i}`).add('help.' + x[1]);
   m.achievements.forEach((a) => keys.add('ach.' + a.id).add('ach.' + a.id + '.desc')); m.leaderboards.forEach((b) => keys.add('lb.' + b.id));
   assert.ok(keys.size > 90); assert.deepEqual([...keys].filter((k) => !(k in tr)), []);
 });

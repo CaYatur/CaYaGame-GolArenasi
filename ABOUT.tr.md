@@ -2,7 +2,9 @@ Işıklar yandı, tribünler doldu. Gol Arenası camla çevrili küçük bir sah
 
 ## Nasıl oynanır
 
-Şut düğmesini basılı tut, bırakınca vur. Ne kadar uzun basarsan o kadar sert gider. Pas ver, depar at, top rakipteyken kayarak kap. Takım arkadaşların bot da olabilir, dostların da.
+Şut düğmesini basılı tut, güç çubuğunun yeşil bölümünde bırak: tam vuruş daha hızlı ve isabetli gider. Çalımla adam geç, koşu yoluna pas at, havadaki topa vole ya da rövaşata vur. Top rakipteyken kayarak kap.
+
+Pas, top kapma, kurtarış ve çalım takımının ateşini doldurur. Dolunca sıradaki sert şutun alev alır. Golden sonra sevincini de sen seçersin. Takım arkadaşların bot da olabilir, dostların da.
 
 ## Maç türleri
 
