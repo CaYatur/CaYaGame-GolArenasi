@@ -207,7 +207,7 @@
       lobby: () => { if (!$('room').hidden) renderRoom(); },
       phase: (ph) => { if (ph === 'lobby') { endSession(false); if (!attract) startAttract(); show('room'); renderRoom(); } else if (ph === 'playing' && !net.sim) waiting = true; },
       sim: () => { meta = { kind: 'net', cfg: net.cfg }; session = net; beginView(); },
-      host: (me) => { if (me) toast(t('toast.nowHost')); renderRoom(); },
+      host: () => { renderRoom(); },
       conn: (d) => { if (d.player.id !== G.rooms.me) toast(t(d.off ? 'toast.disconnected' : 'toast.reconnected', { name: d.player.name || t('guest') })); },
       start: () => startNet(),
     });

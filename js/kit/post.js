@@ -15,7 +15,7 @@ float ao=clamp(1.-o/14.*2.3,0.,1.);float fd=smoothstep(140.,60.,-p.z);gl_FragCol
   const BLUR = `varying vec2 u;uniform sampler2D s;uniform sampler2D d;uniform vec2 dir;uniform vec2 nf;float lz(vec2 c){float z=textureLod(d,c,0.).r;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));}
 void main(){float c=lz(u),w=0.,o=0.;for(int i=-3;i<=3;i++){vec2 q=u+dir*float(i);float k=exp(-float(i*i)*.12)*max(0.,1.-abs(lz(q)-c)/(c*.03+.05));o+=textureLod(s,q,0.).r*k;w+=k;}gl_FragColor=vec4(o/max(w,1e-4),0.,0.,1.);}`;
   const DOWN = `varying vec2 u;uniform sampler2D s;uniform vec2 px;uniform float th;void main(){vec3 c=vec3(0.);float W=0.;
-for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));float w=(x==0?2.:1.)*(y==0?2.:1.);vec3 t=min(texture2D(s,u+o*px*1.2).rgb,vec3(24.));if(th>0.)w/=1.+max(t.r,max(t.g,t.b));c+=t*w;W+=w;}c/=W;
+for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));float w=(x==0?2.:1.)*(y==0?2.:1.);vec3 t=texture2D(s,u+o*px*1.2).rgb;if(any(isnan(t))||any(isinf(t)))t=vec3(0.);t=min(t,vec3(24.));if(th>0.)w/=1.+max(t.r,max(t.g,t.b));c+=t*w;W+=w;}c/=W;
 if(th>0.){float m=max(c.r,max(c.g,c.b));float k=clamp(m-th+.35,0.,.7);c*=max(k*k/1.4,m-th)/max(m,1e-4);}gl_FragColor=vec4(c,1.);}`;
   const UP = `varying vec2 u;uniform sampler2D s;uniform sampler2D b;uniform vec2 px;void main(){vec3 c=texture2D(s,u).rgb*4.;c+=(texture2D(s,u+px*vec2(1.,0.)).rgb+texture2D(s,u-px*vec2(1.,0.)).rgb+texture2D(s,u+px*vec2(0.,1.)).rgb+texture2D(s,u-px*vec2(0.,1.)).rgb)*2.;
 c+=texture2D(s,u+px).rgb+texture2D(s,u-px).rgb+texture2D(s,u+px*vec2(1.,-1.)).rgb+texture2D(s,u+px*vec2(-1.,1.)).rgb;gl_FragColor=vec4(texture2D(b,u).rgb+c/16.*.85,1.);}`;

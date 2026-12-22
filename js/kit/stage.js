@@ -118,14 +118,15 @@ c+=sc*disc*(smoothstep(.99955,.9998,s)*18.);gl_FragColor=vec4(c,1.);}`;
     }
     dropLabel(key) { if (this.views > 1) for (let i = 0; i < this.views; i++) { const q = this.labels.get(key + '/' + i); if (q) { q.remove(); this.labels.delete(key + '/' + i); } } const l = this.labels.get(key); if (l) { l.remove(); this.labels.delete(key); } }
     render(dt) {
+      // Çizimden önce yapılır: boyut değişince tuval silinir, sonra yapılırsa bir kare siyah kalır.
+      // Kare hızı uzun süre düşükse görüntü kademe kademe hafifler: önce AO, sonra kenar yumuşatma ve çözünürlük, en son ışıma.
+      if (!document.hidden && dt > 0) { this.warm = (this.warm || 0) + dt; const now = performance.now(), real = (now - (this.lastT || now)) / 1000; this.lastT = now; if (this.warm > 2 && real < 0.5) { this.slow = K.clamp(this.slow + (real > 0.0215 ? real : -real * 1.5), 0, 4); if (this.slow > 1.6 && this.tier < 5) { this.tier++; this.slow = 0; this.warm = 1; this.resize(); } } }
       this.t += dt; this.stepParts(dt);
       const c = this.camera;
       if (this.shakeT > 0) { const s = this.shakeT * this.shakeT * 0.5; c.position.x += (Math.random() - 0.5) * s; c.position.y += (Math.random() - 0.5) * s; this.shakeT = Math.max(0, this.shakeT - dt * 2.2); }
       this.sky.position.copy(c.position); this.sky.material.uniforms.tm.value = this.t; c.updateMatrixWorld();
       if (this.views === 1) this.post.render(this.scene, c);
       else for (let i = 0; i < this.views; i++) { const v = this.cams[i], R = this.rect(i); if (this.focus[i]) this.follow(...this.focus[i]); if (this.onView) this.onView(i); v.updateMatrixWorld(); this.sky.position.copy(v.position); this.sky.updateMatrixWorld(); this.post.render(this.scene, v, R, this.h); }
-      // Kare hızı uzun süre düşükse görüntü kademe kademe hafifler: önce AO, sonra kenar yumuşatma ve çözünürlük, en son ışıma.
-      if (!document.hidden && dt > 0) { this.warm = (this.warm || 0) + dt; const now = performance.now(), real = (now - (this.lastT || now)) / 1000; this.lastT = now; if (this.warm > 2 && real < 0.5) { this.slow = K.clamp(this.slow + (real > 0.0215 ? real : -real * 1.5), 0, 4); if (this.slow > 1.6 && this.tier < 5) { this.tier++; this.slow = 0; this.warm = 1; this.resize(); } } }
     }
   }
   const _c = new T.Color(), _v = new T.Vector3(), _s = new T.Vector3(), _q = new T.Quaternion(), _e = new T.Euler(), _m = new T.Matrix4();
