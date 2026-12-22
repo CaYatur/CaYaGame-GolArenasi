@@ -107,17 +107,18 @@ void main(){float y=abs(u.y-.5)*.8;float x=u.x*l;float hd=l-.75;float body=(1.-s
 
     // ------------------------------------------------------------------ oyuncular
     human(p) {
-      const key = [p.team, p.skin, p.gk ? 1 : 0, p.bot ? 1 : 0, p.pid].join('|'), old = this.h.get(p.id); if (old && old.key === key) return old; if (old) this.drop(p.id, old);
+      const star = p.gk ? null : GOL.Star.get(p.skin), key = [p.team, p.skin, p.gk ? 1 : 0, p.bot ? 1 : 0, p.pid, star ? 1 : 0].join('|'), old = this.h.get(p.id); if (old && old.key === key) return old; if (old) this.drop(p.id, old);
       const kit = this.kits[p.team], k = p.gk ? kit.gk || GOL.KITS[p.team].gk : kit, mates = this.sim.players.filter((q) => q.team === p.team && !q.gk), n = p.gk ? 1 : NUMS[mates.indexOf(p) % NUMS.length];
+      if (star) { const S = this.stage, h = new GOL.Star(p.skin, star, { shirt: k.shirt, shirt2: k.trim, shorts: k.shorts, sock: k.sock, number: n, pattern: k.pattern, band: !p.bot, sun: S.sunDir, outline: S.opts.quality !== 'low' }); h.key = key; h.kick = false; h.y = 0; this.scene.add(h.g); this.h.set(p.id, h); return h; }
       const h = new K.Human({ shirt: k.shirt, shirt2: k.trim, numberColor: k.trim, number: n, shorts: k.shorts, sock: k.sock, pattern: k.pattern, skin: (p.id * 7 + p.skin * 3) % 4, style: p.skin, gloves: p.gk ? '#f8f5ee' : undefined, sleeve: p.gk ? 'long' : 'short' });
       if (!p.bot) h.arms[0].add(K.mesh(new T.CylinderGeometry(0.094, 0.09, 0.055, 24, 1, true), new T.MeshStandardMaterial({ color: '#fbbf24', side: T.DoubleSide, roughness: 0.55 }), 0, -0.07, 0)); // kaptan bandı insan oyuncuyu gösterir
       h.key = key; h.kick = false; h.y = 0; this.scene.add(h.g); this.h.set(p.id, h); return h;
     }
-    drop(id, h) { this.scene.remove(h.g); h.g.traverse((n) => { if (n.geometry) n.geometry.dispose(); if (n.material) { if (n.material.map) n.material.map.dispose(); n.material.dispose(); } }); this.h.delete(id); this.stage.dropLabel(id); }
+    drop(id, h) { this.scene.remove(h.g); if (h.dispose) { if (h.ice) { h.ice.geometry.dispose(); h.g.remove(h.ice); } h.dispose(); } else h.g.traverse((n) => { if (n.geometry) n.geometry.dispose(); if (n.material) { if (n.material.map) n.material.map.dispose(); n.material.dispose(); } }); this.h.delete(id); this.stage.dropLabel(id); }
     pose(p) { return { id: p.id, x: p.rx, z: p.rz, f: p.f, v: Math.hypot(p.vx, p.vz), sl: p.sl > 0 && !p.gk ? 1 : 0, dv: p.gk && p.sl > 0.12 ? Math.sign(Math.sin(p.f)) : 0, st: p.stun > 0 ? 1 : 0, k: 0, fe: p.fe > 0 ? 1 : 0, vo: 0, cel: this.sim.phase === 'goal' ? p.cel : 0 }; }
     drawHuman(p, h, o, dt, cheer) {
       const g = h.g, dive = o.dv ? o.dv * (p.team === 0 ? 1 : -1) : 0, C = this.stage.camera, f = o.dv ? (p.team === 0 ? 0 : Math.PI) : o.cel && o.v < 1.5 && !this.replaying ? Math.atan2(C.position.z - o.z, C.position.x - o.x) : o.f; h.f = h.f === undefined ? f : h.f + K.angDiff(h.f, f) * (1 - Math.exp(-(o.cel ? 9 : 22) * dt)); h.y = K.damp(h.y, dive ? 0.42 : 0, dive ? 12 : 7, dt);
-      g.position.set(o.x, h.y, o.z); g.rotation.y = -h.f; h.animate(dt, { speed: o.v, slide: o.sl, dive, stun: o.st, cheer, happy: o.cel > 0, kick: o.k, push: p.gk && this.sim.ball.own === p.id && !this.replaying }); moves(h, o, dt);
+      g.position.set(o.x, h.y, o.z); g.rotation.y = -h.f; h.animate(dt, { speed: o.v, slide: o.sl, dive, stun: o.st, cheer, happy: o.cel > 0, kick: o.k, push: p.gk && this.sim.ball.own === p.id && !this.replaying }); if (h.moves) { h.detail(C.position.distanceTo(g.position) * C.fov / 40); h.moves(o, dt); } else moves(h, o, dt);
     }
 
     // ------------------------------------------------------------------ olaylar

@@ -46,12 +46,15 @@ Tests (Node 20+): `npm test`. If the `GAMECAYADEV_PATH` environment variable poi
 | `js/data.js` | Kits, cup teams, power colours |
 | `js/sim.js` | Rules, ball, players, goalkeeper, bots, snapshots |
 | `js/arena.js` | Pitch, cage, goals, stands, lights |
+| `js/star.js` | Star players: Tizemi and Kovaru, kits, moves, expressions |
 | `js/view.js` | Players, ball, cameras, goal replay, effects |
 | `js/game.js` | Options, HUD, cup, stats, achievements |
 | `js/kit/` | Shared base: menu, network, input, sound, 3D scene |
+
+Two star players can be picked in the menu: [Tizemi](https://github.com/CaYatur/Tizemi) and [Kovaru](https://github.com/CaYatur/Kovaru). They play exactly like everyone else and their models load only when picked.
 
 Visuals and sounds are made in code. Built with [three.js](https://threejs.org) (MIT) and [Geist](https://vercel.com/font) (SIL OFL 1.1).
 
 ## Licence
 
-MIT. See the `LICENSE` file.
+The code is MIT, see the `LICENSE` file. The Tizemi and Kovaru characters (`assets/star`) are © Çağan Turgut, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

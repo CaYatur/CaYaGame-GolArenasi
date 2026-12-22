@@ -17,4 +17,4 @@ Pas, top kapma, kurtarış ve çalım takımının ateşini doldurur. Dolunca s�
 
 Aynı cihazda 4 kişiye kadar, aynı takımda ya da karşı karşıya oynayın. Klavyeyi iki kişi paylaşabilir, diğer oyunculara oyun kolu gerekir. Çevrimiçi odalarda 8 kişiye kadar yer var, eksikleri botlar tamamlar.
 
-Klavye, fare, oyun kolu ve dokunmatik ekranla oynanır. Oynadıkça yeni görünümler ve başarımlar açılır.
+Klavye, fare, oyun kolu ve dokunmatik ekranla oynanır. Oynadıkça yeni görünümler ve başarımlar açılır. İstersen sahaya Tizemi ya da Kovaru ile çıkarsın.

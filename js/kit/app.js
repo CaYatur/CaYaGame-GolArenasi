@@ -73,7 +73,7 @@
 
   const lookOpen = (i) => { const n = GAME.looks[i].need; return !n || (stats[n[0]] || 0) >= n[1]; };
   function renderLooks(box, hint) {
-    clear(box); if (!lookOpen(settings.look)) settings.look = 0;
+    clear(box); if (!lookOpen(settings.look)) settings.look = 0; if (GAME.onLook) GAME.onLook(settings.look);
     GAME.looks.forEach((l, i) => {
       const open = lookOpen(i), label = t('look.' + i);
       box.append(el('button', { type: 'button', class: 'look' + (i === settings.look ? ' on' : ''), 'aria-label': label, 'aria-pressed': String(i === settings.look), title: open ? label : label + ': ' + t('look.need.' + l.need[0], { n: l.need[1] }), disabled: !open, on: { click: () => { click(); settings.look = i; saveSettings(); if (net) net.setMy('skin', i); renderLooks(box, hint); } } }, [l.img ? el('img', { src: l.img, alt: '', width: 48, height: 48, draggable: 'false' }) : el('i', { style: { background: l.css } })]));
@@ -138,7 +138,7 @@
     meta = Object.assign({ kind: 'solo', cfg }, m);
     const sim = GAME.createSim(Object.assign({}, cfg, { seed: cfg.seed || (Date.now() & 0x7fffffff) || 1 }), true);
     const n = K.clamp((m && m.locals) || (meta.kind === 'solo' && cfg.locals) || 1, 1, GAME.localMax || 1), mes = [];
-    for (let i = 0; i < n; i++) { const pid = i ? 'p' + (i + 1) : 'me'; mes.push(pid); sim.addPlayer({ pid, name: i ? t('local.player', { n: i + 1 }) : myName(), skin: i ? (settings.look + i) % GAME.looks.length : settings.look, team: GAME.localTeam ? GAME.localTeam(i, cfg) : 0 }); }
+    for (let i = 0; i < n; i++) { const pid = i ? 'p' + (i + 1) : 'me'; mes.push(pid); sim.addPlayer({ pid, name: i ? t('local.player', { n: i + 1 }) : myName(), skin: i ? (settings.look + i) % (GAME.localLooks || GAME.looks.length) : settings.look, team: GAME.localTeam ? GAME.localTeam(i, cfg) : 0 }); }
     sim.begin(); input.locals = n; session = new K.LocalSession(sim, 'me', mes); beginView();
   }
   function beginView() {

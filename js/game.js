@@ -156,7 +156,8 @@
     normalize(c) { const o = { mode: 'match', size: 3, mins: 3, diff: 'normal', locals: 1, vs: 'with' }; for (const x of options) if (c && x.values.includes(c[x.id])) o[x.id] = c[x.id]; return o; },
     createSim: (c, a) => new GOL.Sim(c, a), predictEvents: ['kick', 'pass', 'slide', 'feint'], snapDist: 3.5, teams: () => true, localMax: 4, localTeam: (i, c) => (c.vs === 'against' ? i % 2 : 0),
     tiles: [{ id: 'cup', run: openCup }],
-    looks: [null, ['matches', 3], ['goals', 10], ['wins', 5], ['assists', 10], ['cups', 1]].map((need, i) => Object.assign({ img: `assets/img/look-${i}.webp` }, need && { need })),
+    looks: [null, ['matches', 3], ['goals', 10], ['wins', 5], ['assists', 10], ['cups', 1], null, null].map((need, i) => Object.assign({ img: `assets/img/look-${i}.webp` }, need && { need })),
+    localLooks: 6, onLook: (i) => GOL.Star.get(i), // yıldız oyuncular ayrı seçilir; model seçilir seçilmez iner
     buttons: [
       { bit: 1, keys: ['Space', 'KeyJ'], keys2: ['KeyJ', 'Numpad1'], mouse: 0, pad: [0], label: 'btn.shoot' }, { bit: 2, keys: ['KeyE', 'KeyK'], keys2: ['KeyK', 'Numpad2'], mouse: 2, pad: [1, 3], label: 'btn.pass' },
       { bit: 4, keys: ['ShiftLeft', 'ShiftRight', 'KeyL'], keys2: ['KeyL', 'Numpad3'], pad: [7, 5], label: 'btn.sprint' },

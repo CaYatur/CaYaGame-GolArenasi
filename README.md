@@ -46,12 +46,15 @@ Testler (Node 20+): `npm test`. `GAMECAYADEV_PATH` ortam değişkeni site deposu
 | `js/data.js` | Formalar, kupa takımları, güç renkleri |
 | `js/sim.js` | Kurallar, top, oyuncular, kaleci, botlar, anlık görüntü |
 | `js/arena.js` | Saha, kafes, kaleler, tribün, ışıklar |
+| `js/star.js` | Yıldız oyuncular: Tizemi ve Kovaru, forma, hareket, yüz ifadesi |
 | `js/view.js` | Oyuncular, top, kameralar, gol tekrarı, etkiler |
 | `js/game.js` | Seçenekler, gösterge, kupa, istatistik, başarımlar |
 | `js/kit/` | Ortak altyapı: menü, ağ, giriş, ses, 3D sahne |
+
+Menüden seçilebilen iki yıldız oyuncu var: [Tizemi](https://github.com/CaYatur/Tizemi) ve [Kovaru](https://github.com/CaYatur/Kovaru). Güçleri öbür oyuncularla aynıdır, modelleri yalnız seçilince iner.
 
 Görseller ve sesler kodla üretilir. Kullanılanlar: [three.js](https://threejs.org) (MIT), [Geist](https://vercel.com/font) (SIL OFL 1.1).
 
 ## Lisans
 
-MIT. Ayrıntı için `LICENSE` dosyasına bak.
+Kod MIT, ayrıntı için `LICENSE` dosyasına bak. Tizemi ve Kovaru karakterleri (`assets/star`) © Çağan Turgut, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.tr).

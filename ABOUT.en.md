@@ -17,4 +17,4 @@ Passes, steals, saves and skill moves fill your team's fire. When it is full, yo
 
 Up to 4 players can share one device, on the same team or against each other. Two can share the keyboard and the others need gamepads. Online rooms hold up to 8 players, and bots fill the gaps.
 
-Play with a keyboard, mouse, gamepad or touch screen. New looks and achievements unlock as you play.
+Play with a keyboard, mouse, gamepad or touch screen. New looks and achievements unlock as you play. You can also take the pitch as Tizemi or Kovaru.
