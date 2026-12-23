@@ -28,6 +28,7 @@
   const click = () => { sound.unlock(); sound.play('click'); };
   document.addEventListener('pointerdown', () => sound.unlock());
   input = new K.Input(canvas, $('touch'), GAME.buttons, {
+    binds: settings.binds, keys: GAME.keys,
     unlock: () => sound.unlock(),
     key: (c) => {
       if (c === 'Escape' || c === 'KeyP') { if (openOverlays().length) closeOverlays(); else if (session) togglePause(); return false; }

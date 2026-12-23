@@ -14,13 +14,14 @@
   // ------------------------------------------------------------------ gösterge
   let hud = null;
   function buildHud(app, sim, me) {
-    const mine = me ? me.team : 0, order = [mine, 1 - mine], two = app.session && app.session.mes && app.session.mes.length > 1, old = [$('cam-btn'), $('hud-p2')];
+    const mine = me ? me.team : 0, order = [mine, 1 - mine], two = app.session && app.session.mes && app.session.mes.length > 1, old = [$('cam-btn'), $('hud-p2'), $('hud-keys')];
     const side = order.map((t) => { const n = el('b', { class: 'ts', text: '0' }), ht = el('i'), hb = el('span', { class: 'gm-heat' }, [ht]), k = el('span', { class: 'gm-team' }, [hb, el('i', { class: 'dot', style: { background: cssOf(sim, t) } }), el('span', { text: teamName(app, sim, t) })]); return { t, n, k, ht, hb }; });
     const clock = el('b', { class: 'gm-clock' }), tag = el('small', { class: 'gm-tag' });
     clear($('hud-top')).append(el('div', { class: 'score-pill gm-score' }, [side[0].k, side[0].n, el('span', { class: 'gm-mid' }, [clock, tag]), side[1].n, side[1].k]));
-    const panel = (pid, name) => { const st = el('i'), pw = el('i'), sweet = el('u', { style: { left: GOL.PERFECT[0] * 100 + '%', width: (GOL.PERFECT[1] - GOL.PERFECT[0]) * 100 + '%' } }), stB = el('div', { class: 'meter' }, [st]), pwB = el('div', { class: 'meter gm-pw' }, [sweet, pw]), chips = el('div', { class: 'gm-chips' }); return { pid, st, pw, stB, pwB, chips, key: '', box: el('div', { class: 'gm-panel' }, [chips, pwB, el('small', { text: name }), stB]) }; };
+    const panel = (pid, name) => { const st = el('i'), pw = el('i'), sweet = el('u', { style: { left: GOL.PERFECT[0] * 100 + '%', width: (GOL.PERFECT[1] - GOL.PERFECT[0]) * 100 + '%' } }), stB = el('div', { class: 'meter' }, [st]), pwB = el('div', { class: 'meter gm-pw' }, [sweet, pw]), chips = el('div', { class: 'gm-chips' }); return { pid, st, pw, stB, pwB, chips, key: '', keys: el('div', { class: 'gm-keys' }), kkey: null, caps: {}, box: el('div', { class: 'gm-panel' }, [chips, pwB, el('small', { text: name }), stB]) }; };
     const ps = two ? app.session.mes.map((pid, i) => panel(pid, app.t('local.player', { n: i + 1 }))) : [panel(app.session.me, app.t('hud.stamina'))], map = el('canvas', { class: 'gm-map', width: 260, height: 166 });
     old.forEach((n) => { if (n) n.remove(); }); clear($('hud-bottom')).append(el('div', { class: 'gm-wrap' }, [map, ps[0].box])); if (two) $('hud').append(el('div', { id: 'hud-p2', class: 'gm-p2' }, ps.slice(1).map((p) => p.box)));
+    ps[0].keys.id = 'hud-keys'; if (two) ps.forEach((p) => { p.keys.id = ''; p.box.append(p.keys); }); else $('hud').append(ps[0].keys);
     if (!two) $('hud').append(el('button', { type: 'button', id: 'cam-btn', class: 'icon-btn cam-btn', 'aria-label': app.t('hud.camera'), title: app.t('hud.camera'), on: { click: () => toggleCam(app) } }, [el('span', { class: 'cam-ico' })]));
     document.documentElement.classList.toggle('cup-match', Boolean(sim.cfg.cup)); hud = { sim, lang: app.G.i18n.lang, team: mine, side, clock, tag, ps, map, two };
   }
@@ -32,6 +33,53 @@
     const b = sim.ball; c.beginPath(); c.arc(b.x * k * s, b.z * k * s, 5, 0, 7); c.fillStyle = '#fff'; c.fill(); c.restore();
   }
   function toggleCam(app) { app.settings.cam = app.settings.cam === 'chase' ? 'side' : 'chase'; app.saveSettings(); app.click(); if (app.session) app.toast(app.t('cam.' + app.settings.cam)); }
+
+  // ------------------------------------------------------------------ tuşlar: aygıta göre gösterge ve atama
+  const ACTS = ['shoot', 'pass', 'sprint', 'feint', 'slide'], BIT = { shoot: 1, pass: 2, sprint: 4, feint: 8, slide: 16 };
+  const cap = (app, kind, act) => el('kbd', { class: 'cap' + (kind === 'pad' && app.input.map.pad[act] < 4 ? ' round' : ''), text: app.input.label(kind, act, app.t) });
+  const keysOn = (app) => app.settings.keys !== false;
+  /** Oyuncunun o an kullandığı aygıt: kb1, kb2, pad ya da gösterge gerekmiyorsa boş. */
+  function deviceOf(app, i, n) { const q = app.input; if (n < 2) return q.device === 'touch' ? '' : q.device === 'pad' ? 'pad' : 'kb1'; const d = q.devices(n)[i]; return typeof d === 'number' ? 'pad' : d || ''; }
+  function drawKeys(app, sim) {
+    const q = app.input, n = hud.ps.length;
+    hud.ps.forEach((h, i) => {
+      const d = keysOn(app) ? deviceOf(app, i, n) : '', key = d + q.version + (d === 'pad' ? q.padName(0) + q.padName(4) : ''), p = sim.players.find((x) => x.pid === h.pid);
+      if (key !== h.kkey) {
+        h.kkey = key; clear(h.keys); h.caps = {}; h.keys.hidden = !d; if (!d) return;
+        (d === 'pad' ? ACTS : ['move'].concat(ACTS)).forEach((a) => { h.caps[a] = el('span', { class: 'gm-key' }, [cap(app, d, a), el('span', { text: app.t('btn.' + a) })]); h.keys.append(h.caps[a]); });
+      }
+      if (!d || !p) return; const own = sim.ball.own === p.id, r = n > 1 ? (q.heldBy || [])[i] || { x: 0, z: 0, b: 0 } : { b: q.held, x: 0, z: 0 };
+      for (const a of ACTS) { h.caps[a].classList.toggle('on', Boolean(r.b & BIT[a])); h.caps[a].classList.toggle('off', a === 'feint' ? !own : a === 'slide' && own); }
+    });
+  }
+  function helpVars(app) {
+    const v = {}, q = app.input, t = app.t; for (const a of ACTS.concat('move')) { v[a] = q.label('kb1', a, t); v[a + '2'] = q.label('kb2', a, t); if (a !== 'move') v[a + 'P'] = q.label('pad', a, t); } v.cam = q.label('kb1', 'cam', t); return v;
+  }
+  /** Ayarlar içindeki atama bölümü. Tuşa basınca bekler, dolu tuş seçilirse iki eylem yer değiştirir. */
+  let bindTab = '';
+  function bindBox(app) {
+    const q = app.input, t = app.t, box = el('div', { class: 'binds' }), save = () => { app.settings.binds = q.map; app.saveSettings(); };
+    if (!bindTab) bindTab = q.device === 'pad' || (q.device === 'touch' && q.padList().length) ? 'pad' : 'kb1';
+    const draw = (focus) => {
+      q.cancelCapture(); clear(box); const kind = bindTab, list = kind === 'pad' ? ACTS : ACTS.concat(['up', 'left', 'down', 'right'], kind === 'kb1' ? ['cam'] : []);
+      const note = el('p', { class: 'hint', role: 'status', text: kind === 'pad' && !q.padList().length ? t('binds.noPad') : t('binds.hint') });
+      box.append(el('h3', { text: t('binds.title') }), el('div', { class: 'seg' }, ['kb1', 'kb2', 'pad'].map((k) => el('button', { type: 'button', class: 'seg-btn' + (k === kind ? ' on' : ''), 'aria-pressed': String(k === kind), text: t('binds.' + k), on: { click: () => { app.click(); bindTab = k; draw(); } } }))), note);
+      list.forEach((a) => {
+        const name = t((ACTS.includes(a) ? 'btn.' : 'binds.') + a), b = el('button', { type: 'button', class: 'bind-btn', 'aria-label': name + ': ' + q.label(kind, a, t) }, [cap(app, kind, a)]);
+        b.addEventListener('click', () => {
+          if (b.classList.contains('wait')) { q.cancelCapture(); return; }
+          app.click(); q.cancelCapture(); clear(b).append(el('span', { text: t(kind === 'pad' ? 'binds.waitPad' : 'binds.wait') })); b.classList.add('wait');
+          q.capture(kind, () => b.isConnected && b.offsetParent !== null, (v) => {
+            b.classList.remove('wait'); clear(b).append(cap(app, kind, a)); if (v === null) return;
+            const good = q.bind(kind, a, v); if (good) { save(); draw(a); } else { note.textContent = t('binds.blocked'); }
+          });
+        });
+        box.append(el('div', { class: 'bind' }, [el('span', { text: name }), b])); if (focus === a) setTimeout(() => b.focus({ preventScroll: true }));
+      });
+      box.append(el('button', { type: 'button', class: 'btn', text: t('binds.reset'), on: { click: () => { app.click(); q.resetBinds(kind); save(); draw(); } } }));
+    };
+    draw(); return box;
+  }
 
   function drawHud(app, sim, me) {
     const r = track(sim), t = app.t;
@@ -45,10 +93,11 @@
       const act = [['rocket', p.rocket], ['turbo', p.turbo], ['magnet', p.magnet], ['freeze', p.frz], ['goal', sim.bigGoal[p.team === 0 ? 1 : 0]]].filter((x) => x[1] > 0), key = act.map((x) => x[0] + Math.ceil(x[1])).join();
       if (key !== h.key) { h.key = key; clear(h.chips); act.forEach(([k, v]) => h.chips.append(el('span', { class: 'chip' }, [el('i', { class: 'dot', style: { background: GOL.POWER_CSS[k] } }), ' ' + t(k === 'freeze' ? 'power.frozen' : 'power.' + k) + ' ' + Math.ceil(v)]))); }
     }
+    drawKeys(app, sim);
     const chase = !hud.two && Boolean(app.view && app.view.chase()); hud.map.hidden = !chase; if (chase) drawMap(sim, me);
     const first = sim.phase === 'countdown' && app.stats.matches < 3 && sim.score[0] + sim.score[1] === 0;
-    const touch = document.documentElement.classList.contains('touch'), g = sim.lastGoal, celebrate = me && sim.phase === 'goal' && g && g.team === me.team && !me.cel && !(app.view && app.view.replaying);
-    app.note(first ? t(touch ? 'hint.touch' : 'hint.keys') : celebrate ? t(touch ? 'hint.celebrateTouch' : 'hint.celebrate') : '');
+    const touch = app.input.device === 'touch', dk = deviceOf(app, 0, hud.ps.length) || 'kb1', lb = (a) => app.input.label(dk, a, t), g = sim.lastGoal, celebrate = me && sim.phase === 'goal' && g && g.team === me.team && !me.cel && !(app.view && app.view.replaying);
+    app.note(first ? t(touch ? 'hint.touch' : 'hint.keys', { shoot: lb('shoot') }) : celebrate ? t(touch ? 'hint.celebrateTouch' : 'hint.celebrate', { a: lb('shoot'), b: lb('pass'), c: lb('sprint'), d: lb('feint') }) : '');
     // Tribün uğultusu: top kaleye yaklaştıkça yükselir, golden sonra patlar.
     const b = sim.ball, near = K.clamp(1 - (sim.P.L - Math.abs(b.x)) / 12, 0, 1); r.swell = Math.max(0, r.swell - 0.02);
     const lv = sim.phase === 'play' || sim.phase === 'goal' ? 1 : 0.7;
@@ -159,12 +208,13 @@
     looks: [null, ['matches', 3], ['goals', 10], ['wins', 5], ['assists', 10], ['cups', 1], null, null].map((need, i) => Object.assign({ img: `assets/img/look-${i}.webp` }, need && { need })),
     localLooks: 6, onLook: (i) => GOL.Star.get(i), // yıldız oyuncular ayrı seçilir; model seçilir seçilmez iner
     buttons: [
-      { bit: 1, keys: ['Space', 'KeyJ'], keys2: ['KeyJ', 'Numpad1'], mouse: 0, pad: [0], label: 'btn.shoot' }, { bit: 2, keys: ['KeyE', 'KeyK'], keys2: ['KeyK', 'Numpad2'], mouse: 2, pad: [1, 3], label: 'btn.pass' },
-      { bit: 4, keys: ['ShiftLeft', 'ShiftRight', 'KeyL'], keys2: ['KeyL', 'Numpad3'], pad: [7, 5], label: 'btn.sprint' },
-      { bit: 8, keys: ['KeyQ', 'KeyI'], keys2: ['KeyI', 'Numpad0'], pad: [4, 6], label: 'btn.feint' },
-      { bit: 16, keys: ['KeyF', 'KeyO'], keys2: ['KeyO', 'Numpad5'], pad: [2], label: 'btn.slide' },
+      { bit: 1, id: 'shoot', key: 'Space', key2: 'KeyJ', alt2: 'Numpad1', mouse: 0, pad: 0, label: 'btn.shoot' }, { bit: 2, id: 'pass', key: 'KeyE', key2: 'KeyK', alt2: 'Numpad2', mouse: 2, pad: 1, padAlt: 3, label: 'btn.pass' },
+      { bit: 4, id: 'sprint', key: 'ShiftLeft', alt: 'ShiftRight', key2: 'KeyL', alt2: 'Numpad3', pad: 7, padAlt: 5, label: 'btn.sprint' },
+      { bit: 8, id: 'feint', key: 'KeyQ', key2: 'KeyI', alt2: 'Numpad0', pad: 4, padAlt: 6, label: 'btn.feint' },
+      { bit: 16, id: 'slide', key: 'KeyF', key2: 'KeyO', alt2: 'Numpad5', pad: 2, label: 'btn.slide' },
     ],
-    key(app, c) { if (c === 'KeyC') { toggleCam(app); return true; } if (c === 'Space' && app.view && app.view.replaying) { app.view.skipReplay(); return true; } return false; },
+    keys: { cam: 'KeyC' },
+    key(app, c) { if (c === app.input.map.kb1.cam) { toggleCam(app); return true; } if (c === 'Space' && app.view && app.view.replaying) { app.view.skipReplay(); return true; } return false; },
     sounds: {
       kick: [['sine', 190, 60, 0.13, 0.7], ['noise', 1800, 500, 0.05, 0.35]], pass: [['sine', 230, 95, 0.09, 0.4], ['noise', 1500, 700, 0.03, 0.18]], trap: [['sine', 170, 110, 0.06, 0.3]],
       rocket: [['sawtooth', 120, 420, 0.5, 0.2], ['noise', 700, 2400, 0.7, 0.4], ['sine', 160, 45, 0.25, 0.7]], bounce: [['sine', 150, 80, 0.07, 0.3]], wall: [['noise', 420, 180, 0.12, 0.5], ['sine', 120, 70, 0.12, 0.4]],
@@ -182,9 +232,10 @@
       const s = el('select', {}, ['side', 'chase'].map((v) => el('option', { value: v, text: app.t('cam.' + v) }))); s.value = app.settings.cam === 'chase' ? 'chase' : 'side';
       s.addEventListener('change', () => { app.settings.cam = s.value; app.saveSettings(); });
       const r = el('input', { type: 'checkbox' }); r.checked = app.settings.replay !== false; r.addEventListener('change', () => { app.settings.replay = r.checked; app.saveSettings(); });
-      box.append(el('label', { class: 'field' }, [el('span', { text: app.t('settings.camera') }), s]), el('label', { class: 'check' }, [r, el('span', { text: app.t('settings.replay') })]));
+      const kk = el('input', { type: 'checkbox' }); kk.checked = keysOn(app); kk.addEventListener('change', () => { app.settings.keys = kk.checked; app.saveSettings(); });
+      box.append(el('label', { class: 'field' }, [el('span', { text: app.t('settings.camera') }), s]), el('label', { class: 'check' }, [r, el('span', { text: app.t('settings.replay') })]), el('label', { class: 'check' }, [kk, el('span', { text: app.t('settings.keys') })]), bindBox(app));
     },
-    help: (app) => [['goal', 3], ['skills', 6], ['keys', 7], ['touch', 3], ['pad', 2], ['two', 4], ['tips', 5], ['powers', 5], ['cup', 2]].map(([k, n]) => [app.t('help.' + k), Array.from({ length: n }, (_, i) => app.t(`help.${k}.${i + 1}`))]),
+    help: (app) => [['goal', 3], ['skills', 6], ['keys', 7], ['touch', 3], ['pad', 2], ['two', 4], ['tips', 5], ['powers', 5], ['cup', 2]].map(([k, n]) => [app.t('help.' + k), Array.from({ length: n }, (_, i) => app.t(`help.${k}.${i + 1}`, helpVars(app)))]),
     attract() { const s = new GOL.Sim({ mode: 'match', size: 3, mins: 5, diff: 'normal', seed: (Date.now() & 0xffffff) || 1 }, true); s.begin(); return s; },
   };
 })();

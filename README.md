@@ -19,7 +19,7 @@ Işıklar altında hızlı kafes futbolu. Saha camla çevrili, top duvarlardan s
 - **Oyun kolu:** Sol çubukla koş, A şut, B pas, X kayma, RT depar, LB çalım.
 - **Dokunmatik:** Solda sürükleyerek koş, sağdaki düğmelerle şut, pas, depar ve çalım.
 
-Top sende değilken pas düğmesi pas isteme olur. Dokunmatikte çalım düğmesinin yerine kayma düğmesi gelir.
+Top sende değilken pas düğmesi pas isteme olur. Dokunmatikte çalım düğmesinin yerine kayma düğmesi gelir. Tuşlar maçta kullandığın aygıta göre ekranda yazar, klavye ve oyun kolu atamalarını Ayarlar'dan değiştirebilirsin.
 
 - **Tam vuruş:** Şutu güç çubuğunun yeşil bölümünde bırak.
 - **Boşluğa pas:** Depara basılıyken pas ver.

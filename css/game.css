@@ -83,3 +83,22 @@ html.touch { position: static; pointer-events: auto; }
 @media (max-height: 460px) { .tbtn.t3, .tbtn.t4 { right: 104px; bottom: 92px; } }
 @media (max-width: 560px) { .gm-team span.gm-heat { display: block; } }
 @media (prefers-reduced-motion: reduce) { .gm-heat.full i { animation: none; } }
+
+/* Tuş göstergesi ve atamalar */
+.cap { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border: 1px solid rgba(255, 255, 255, .34); border-bottom-width: 3px; border-radius: 4px; background: #0b0b0d; color: #fff; font: 600 13px/1 Geist, "Segoe UI Symbol", system-ui, sans-serif; white-space: nowrap; }
+.cap.round { width: 26px; padding: 0; border-width: 1px; border-radius: 50%; }
+.gm-keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; }
+.gm-keys[hidden] { display: none; }
+#hud-keys { position: absolute; right: 16px; bottom: max(14px, env(safe-area-inset-bottom)); max-width: 46vw; pointer-events: none; transition: opacity .2s; }
+.gm-key { display: inline-flex; align-items: center; gap: 7px; color: #fff; font-size: 14px; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .85); transition: opacity .15s; }
+.gm-key.off { opacity: .42; }
+.gm-key.on .cap { background: var(--accent); border-color: var(--accent); }
+.gm-panel .gm-keys { justify-content: flex-start; gap: 5px 10px; max-width: 250px; margin-top: 2px; }
+.gm-panel .gm-key { font-size: 12px; gap: 5px; } .gm-panel .cap { min-width: 22px; height: 22px; padding: 0 5px; font-size: 11px; } .gm-panel .cap.round { width: 22px; padding: 0; }
+html.replaying #hud-keys { opacity: 0; }
+@media (max-width: 900px), (max-height: 460px) { #hud-keys { gap: 4px 10px; } #hud-keys .gm-key { font-size: 12px; } #hud-keys .cap { min-width: 22px; height: 22px; padding: 0 5px; font-size: 11px; } #hud-keys .cap.round { width: 22px; padding: 0; } }
+.binds { display: grid; margin-top: 10px; } .binds .hint { margin: 10px 0 6px; } .binds > .btn { justify-self: start; margin-top: 14px; }
+.bind { display: flex; align-items: center; justify-content: space-between; min-height: 46px; border-bottom: 1px solid var(--line); font-size: 15px; }
+.bind-btn { min-width: 64px; min-height: 40px; padding: 0 4px; border: 0; background: none; color: #fff; font: inherit; text-align: right; cursor: pointer; }
+.bind-btn .cap { min-width: 32px; height: 30px; font-size: 14px; } .bind-btn .cap.round { width: 30px; min-width: 30px; }
+.bind-btn:hover .cap { border-color: #fff; } .bind-btn.wait { color: var(--accent-text); font-weight: 600; }

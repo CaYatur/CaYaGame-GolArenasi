@@ -19,7 +19,7 @@ Fast cage football under the floodlights. Glass surrounds the pitch, the ball bo
 - **Gamepad:** Left stick to run, A to shoot, B to pass, X to slide, RT to sprint, LB for a skill move.
 - **Touch:** Drag on the left to run, use the buttons on the right to shoot, pass, sprint and do a skill move.
 
-When you do not have the ball, the pass button calls for a pass. On touch screens the slide button replaces the skill button.
+When you do not have the ball, the pass button calls for a pass. On touch screens the slide button replaces the skill button. During a match the controls for the device you are using are shown on screen, and you can change the keyboard and gamepad controls in Settings.
 
 - **Perfect shot:** Release in the green part of the power bar.
 - **Through ball:** Pass while sprinting.
